@@ -1,0 +1,12 @@
+{
+  "name": "bluej",
+  "displayName": "BlueJ Agentic Engineering Workflow",
+  "version": "0.1.0",
+  "description": "Antigravity-native agentic engineering workflow combining progressive-disclosure SDLC skills, anti-rationalization guards, deterministic hooks, and built-in Browser acceptance.",
+  "repository": "https://github.com/bluej-agents/bluej-harness",
+  "suggestedPrompts": [
+    "Clarify requirements and draft a lean vertical-slice spec for this feature",
+    "Implement the next vertical slice using strict TDD and verify every edge case",
+    "Run end-to-end Browser visual and functional acceptance on the running app"
+  ]
+}

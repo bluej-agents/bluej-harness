@@ -1,0 +1,100 @@
+export const GRID_SIZE = 5;
+export const DEFAULT_SEED = 42;
+
+export type TileType = 'floor' | 'wall';
+
+export interface GridPos {
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface CoreNode {
+  readonly id: string;
+  readonly pos: GridPos;
+  readonly hp: number;
+  readonly maxHp: number;
+}
+
+export interface PlayerUnit {
+  readonly id: string;
+  readonly name: string;
+  readonly pos: GridPos;
+  readonly hp: number;
+  readonly maxHp: number;
+  readonly moveRange: number;
+  readonly attackDamage: number;
+}
+
+export type EnemyKind = 'drone';
+
+export interface EnemyUnit {
+  readonly id: string;
+  readonly kind: EnemyKind;
+  readonly name: string;
+  readonly pos: GridPos;
+  readonly hp: number;
+  readonly maxHp: number;
+  readonly moveRange: number;
+  readonly attackDamage: number;
+}
+
+export type GamePhase = 'player_turn' | 'enemy_turn' | 'victory' | 'defeat';
+
+export interface BoardState {
+  readonly seed: number;
+  readonly width: number;
+  readonly height: number;
+  readonly tiles: readonly (readonly TileType[])[];
+  readonly cores: readonly CoreNode[];
+  readonly player: PlayerUnit;
+  readonly enemies: readonly EnemyUnit[];
+}
+
+export type TurnEvent =
+  | { readonly type: 'player_move'; readonly from: GridPos; readonly to: GridPos }
+  | {
+      readonly type: 'player_attack';
+      readonly targetId: string;
+      readonly targetPos: GridPos;
+      readonly damage: number;
+      readonly remainingHp: number;
+      readonly destroyed: boolean;
+    }
+  | { readonly type: 'enemy_move'; readonly enemyId: string; readonly from: GridPos; readonly to: GridPos }
+  | {
+      readonly type: 'enemy_attack';
+      readonly enemyId: string;
+      readonly targetType: 'core' | 'player';
+      readonly targetId: string;
+      readonly targetPos: GridPos;
+      readonly damage: number;
+      readonly remainingHp: number;
+      readonly destroyed: boolean;
+    }
+  | { readonly type: 'turn_start'; readonly turn: number }
+  | { readonly type: 'game_over'; readonly outcome: 'victory' | 'defeat'; readonly reason: string };
+
+export interface GameState extends BoardState {
+  readonly turn: number;
+  readonly phase: GamePhase;
+  readonly hasMoved: boolean;
+  readonly hasAttacked: boolean;
+  readonly log: readonly TurnEvent[];
+}
+
+export type ActionErrorCode =
+  | 'GAME_OVER'
+  | 'NOT_PLAYER_TURN'
+  | 'ALREADY_MOVED'
+  | 'ALREADY_ATTACKED'
+  | 'OUT_OF_BOUNDS'
+  | 'TILE_BLOCKED'
+  | 'OUT_OF_RANGE'
+  | 'INVALID_TARGET';
+
+export interface ActionResult {
+  readonly ok: boolean;
+  readonly state: GameState;
+  readonly error?: ActionErrorCode;
+  readonly events: readonly TurnEvent[];
+}
