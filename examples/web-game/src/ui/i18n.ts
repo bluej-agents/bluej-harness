@@ -1,0 +1,275 @@
+import type { ActionErrorCode, GamePhase, TurnEvent } from '../engine/index.ts';
+
+export type Locale = 'zh' | 'en';
+
+export const DEFAULT_LOCALE: Locale = 'zh';
+
+export interface UiMessages {
+  readonly docTitle: string;
+  readonly brandTitle: string;
+  readonly brandSubtitle: string;
+  readonly seedLabel: string;
+  readonly turnLabel: string;
+  readonly phaseLabel: string;
+  readonly phases: Record<GamePhase, string>;
+  readonly entities: {
+    readonly wall: string;
+    readonly player: string;
+    readonly core: string;
+    readonly enemyPrefix: string;
+  };
+  readonly legend: {
+    readonly reachable: string;
+    readonly attackable: string;
+    readonly core: string;
+  };
+  readonly telemetryTitle: string;
+  readonly stats: {
+    readonly mechHp: string;
+    readonly coresAlive: string;
+    readonly move: string;
+    readonly pulseStrike: string;
+    readonly ready: string;
+    readonly used: string;
+  };
+  readonly commandsTitle: string;
+  readonly endTurnBtn: string;
+  readonly restartBtn: string;
+  readonly combatLogTitle: string;
+  readonly banners: {
+    readonly victory: string;
+    readonly defeat: string;
+    readonly blockedPrefix: string;
+  };
+  readonly langToggleLabel: string;
+  readonly cellAria: (x: number, y: number) => string;
+}
+
+const MESSAGES: Record<Locale, UiMessages> = {
+  zh: {
+    docTitle: '霓虹协议 — 战术网格',
+    brandTitle: '霓虹协议',
+    brandSubtitle: 'v0.1 战术网格',
+    seedLabel: '种子',
+    turnLabel: '回合',
+    phaseLabel: '阶段',
+    phases: {
+      player_turn: '玩家回合',
+      enemy_turn: '敌方回合',
+      victory: '胜利',
+      defeat: '败北'
+    },
+    entities: {
+      wall: '防火墙',
+      player: '机甲',
+      core: '核心',
+      enemyPrefix: '病毒-'
+    },
+    legend: {
+      reachable: '可达格 / 机甲',
+      attackable: '可攻击 / 病毒',
+      core: '核心节点'
+    },
+    telemetryTitle: '战况遥测',
+    stats: {
+      mechHp: '机甲生命',
+      coresAlive: '存活核心',
+      move: '本回合移动',
+      pulseStrike: '脉冲打击',
+      ready: '就绪',
+      used: '已用'
+    },
+    commandsTitle: '战术指令',
+    endTurnBtn: '结束回合',
+    restartBtn: '重新开始',
+    combatLogTitle: '战斗日志',
+    banners: {
+      victory: '胜利 — 所有入侵病毒已被清除！',
+      defeat: '败北 — 防御协议已被击穿。',
+      blockedPrefix: '操作受阻：'
+    },
+    langToggleLabel: 'EN',
+    cellAria: (x, y) => `网格 ${x},${y}`
+  },
+  en: {
+    docTitle: 'Neon Protocol — Tactical Grid',
+    brandTitle: 'Neon Protocol',
+    brandSubtitle: 'v0.1 Tactical Grid',
+    seedLabel: 'SEED',
+    turnLabel: 'TURN',
+    phaseLabel: 'PHASE',
+    phases: {
+      player_turn: 'PLAYER TURN',
+      enemy_turn: 'ENEMY TURN',
+      victory: 'VICTORY',
+      defeat: 'DEFEAT'
+    },
+    entities: {
+      wall: 'WALL',
+      player: 'MECH',
+      core: 'CORE',
+      enemyPrefix: 'DRONE-'
+    },
+    legend: {
+      reachable: 'Reachable / Mech',
+      attackable: 'Attackable / Drone',
+      core: 'Core Node'
+    },
+    telemetryTitle: 'Unit Telemetry',
+    stats: {
+      mechHp: 'MECH HP',
+      coresAlive: 'CORES ALIVE',
+      move: 'MOVE',
+      pulseStrike: 'PULSE STRIKE',
+      ready: 'READY',
+      used: 'USED'
+    },
+    commandsTitle: 'Commands',
+    endTurnBtn: 'End Turn',
+    restartBtn: 'Restart',
+    combatLogTitle: 'Combat Log',
+    banners: {
+      victory: 'VICTORY — All invading Drones neutralized.',
+      defeat: 'DEFEAT — Defense protocol breached.',
+      blockedPrefix: 'Action blocked: '
+    },
+    langToggleLabel: '中文',
+    cellAria: (x, y) => `Cell ${x},${y}`
+  }
+};
+
+const ERROR_MESSAGES: Record<Locale, Record<ActionErrorCode, string>> = {
+  zh: {
+    GAME_OVER: '本局已结束，请点击“重新开始”',
+    NOT_PLAYER_TURN: '当前不是玩家回合',
+    ALREADY_MOVED: '本回合已经移动过了',
+    ALREADY_ATTACKED: '本回合已经发动过攻击',
+    OUT_OF_BOUNDS: '目标超出 5×5 棋盘范围',
+    TILE_BLOCKED: '目标格被障碍或单位阻挡（TILE_BLOCKED）',
+    OUT_OF_RANGE: '目标超出行动/攻击范围',
+    INVALID_TARGET: '无效的攻击目标'
+  },
+  en: {
+    GAME_OVER: 'GAME_OVER — Restart to play again',
+    NOT_PLAYER_TURN: 'NOT_PLAYER_TURN',
+    ALREADY_MOVED: 'ALREADY_MOVED',
+    ALREADY_ATTACKED: 'ALREADY_ATTACKED',
+    OUT_OF_BOUNDS: 'OUT_OF_BOUNDS',
+    TILE_BLOCKED: 'TILE_BLOCKED',
+    OUT_OF_RANGE: 'OUT_OF_RANGE',
+    INVALID_TARGET: 'INVALID_TARGET'
+  }
+};
+
+function formatEnemyName(enemyId: string, locale: Locale): string {
+  const num = enemyId.replace(/^drone-/i, '');
+  return locale === 'zh' ? `病毒-${num}` : enemyId;
+}
+
+function formatTargetName(targetType: 'core' | 'player', targetId: string, locale: Locale): string {
+  if (locale === 'en') {
+    return targetId;
+  }
+  if (targetType === 'player') {
+    return '机甲';
+  }
+  const num = targetId.replace(/^core-/i, '');
+  return `核心-${num}`;
+}
+
+export function formatEnemyBadge(enemyId: string, locale: Locale): string {
+  const num = enemyId.replace(/^drone-/i, '');
+  return `${MESSAGES[locale].entities.enemyPrefix}${num}`;
+}
+
+export function parseLocale(raw: string | null | undefined): Locale {
+  if (!raw) return DEFAULT_LOCALE;
+  const normalized = raw.trim().toLowerCase();
+  if (normalized === 'en' || normalized.startsWith('en-')) {
+    return 'en';
+  }
+  if (normalized === 'zh' || normalized.startsWith('zh-')) {
+    return 'zh';
+  }
+  return DEFAULT_LOCALE;
+}
+
+export function getMessages(locale: Locale): UiMessages {
+  return MESSAGES[locale];
+}
+
+export function formatActionError(code: ActionErrorCode, locale: Locale): string {
+  return ERROR_MESSAGES[locale][code];
+}
+
+export function formatTurnEvent(
+  event: TurnEvent,
+  locale: Locale
+): { text: string; kind: 'player' | 'enemy' | 'system' } {
+  if (locale === 'en') {
+    switch (event.type) {
+      case 'turn_start':
+        return { text: `--- Turn ${event.turn} ---`, kind: 'system' };
+      case 'player_move':
+        return {
+          text: `Vanguard moved (${event.from.x},${event.from.y}) -> (${event.to.x},${event.to.y})`,
+          kind: 'player'
+        };
+      case 'player_attack':
+        return {
+          text: `Pulse Strike hit ${event.targetId} for ${event.damage} DMG${event.destroyed ? ' [DESTROYED]' : ` (${event.remainingHp} HP left)`}`,
+          kind: 'player'
+        };
+      case 'enemy_move':
+        return {
+          text: `${event.enemyId} advanced (${event.from.x},${event.from.y}) -> (${event.to.x},${event.to.y})`,
+          kind: 'enemy'
+        };
+      case 'enemy_attack':
+        return {
+          text: `${event.enemyId} hit ${event.targetId} for ${event.damage} DMG${event.destroyed ? ' [DESTROYED]' : ` (${event.remainingHp} HP left)`}`,
+          kind: 'enemy'
+        };
+      case 'game_over':
+        return {
+          text: `${event.outcome.toUpperCase()}: ${event.reason}`,
+          kind: 'system'
+        };
+    }
+  }
+
+  switch (event.type) {
+    case 'turn_start':
+      return { text: `--- 第 ${event.turn} 回合 ---`, kind: 'system' };
+    case 'player_move':
+      return {
+        text: `机甲移动 (${event.from.x},${event.from.y}) -> (${event.to.x},${event.to.y})`,
+        kind: 'player'
+      };
+    case 'player_attack':
+      return {
+        text: `脉冲打击命中 ${formatEnemyName(event.targetId, 'zh')}，造成 ${event.damage} 点伤害${event.destroyed ? ' [已清除]' : `（剩余 ${event.remainingHp} 血）`}`,
+        kind: 'player'
+      };
+    case 'enemy_move':
+      return {
+        text: `${formatEnemyName(event.enemyId, 'zh')} 推进 (${event.from.x},${event.from.y}) -> (${event.to.x},${event.to.y})`,
+        kind: 'enemy'
+      };
+    case 'enemy_attack':
+      return {
+        text: `${formatEnemyName(event.enemyId, 'zh')} 攻击 ${formatTargetName(event.targetType, event.targetId, 'zh')}，造成 ${event.damage} 点伤害${event.destroyed ? ' [已损毁]' : `（剩余 ${event.remainingHp} 血）`}`,
+        kind: 'enemy'
+      };
+    case 'game_over':
+      return {
+        text:
+          event.outcome === 'victory'
+            ? '胜利：所有入侵病毒已被清除！'
+            : event.reason.includes('Core')
+              ? '败北：所有核心节点已损毁。'
+              : '败北：机甲已被摧毁。',
+        kind: 'system'
+      };
+  }
+}

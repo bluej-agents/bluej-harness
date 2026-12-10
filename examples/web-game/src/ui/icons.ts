@@ -1,0 +1,68 @@
+export type EntityVisualVariant = 'player' | 'enemy' | 'core';
+
+export function mechIcon(): string {
+  return `<svg class="entity-svg entity-svg-player" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M24 5L29 10V15H19V10L24 5Z" stroke="currentColor" stroke-width="2" fill="rgba(34,211,238,0.18)"/>
+    <path d="M11 16L17 14H31L37 16L35 28L31 32H17L13 28L11 16Z" stroke="currentColor" stroke-width="2.2" fill="rgba(34,211,238,0.14)"/>
+    <path d="M7 18L11 16L12 27L8 29L7 18Z" stroke="currentColor" stroke-width="1.8" fill="rgba(34,211,238,0.22)"/>
+    <path d="M41 18L37 16L36 27L40 29L41 18Z" stroke="currentColor" stroke-width="1.8" fill="rgba(34,211,238,0.22)"/>
+    <polygon points="24,18 29,23 24,28 19,23" fill="#67e8f9" stroke="#ecfeff" stroke-width="1.2"/>
+    <path d="M17 32L15 41H20L22 34H26L28 41H33L31 32" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="rgba(34,211,238,0.12)"/>
+    <line x1="24" y1="5" x2="24" y2="11" stroke="#67e8f9" stroke-width="1.8"/>
+  </svg>`;
+}
+
+export function droneIcon(): string {
+  return `<svg class="entity-svg entity-svg-enemy" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <polygon points="24,7 34,15 31,29 24,35 17,29 14,15" stroke="currentColor" stroke-width="2.2" fill="rgba(244,63,94,0.16)"/>
+    <polygon points="24,14 29,20 24,26 19,20" fill="#fb7185" stroke="#ffe4e6" stroke-width="1.2"/>
+    <path d="M14 17L7 13L10 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M34 17L41 13L38 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M16 28L9 37L17 35" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M32 28L39 37L31 35" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="24" y1="35" x2="24" y2="42" stroke="#fb7185" stroke-width="2" stroke-linecap="round"/>
+  </svg>`;
+}
+
+export function coreIcon(): string {
+  return `<svg class="entity-svg entity-svg-core" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <polygon points="24,5 39,14 39,34 24,43 9,34 9,14" stroke="currentColor" stroke-width="2" fill="rgba(16,185,129,0.12)"/>
+    <polygon points="24,11 33,24 24,37 15,24" stroke="#6ee7b7" stroke-width="2" fill="rgba(16,185,129,0.28)"/>
+    <polygon points="24,17 28,24 24,31 20,24" fill="#a7f3d0"/>
+    <circle cx="24" cy="5" r="2" fill="#34d399"/>
+    <circle cx="24" cy="43" r="2" fill="#34d399"/>
+    <circle cx="9" cy="14" r="1.8" fill="#34d399"/>
+    <circle cx="39" cy="14" r="1.8" fill="#34d399"/>
+    <circle cx="9" cy="34" r="1.8" fill="#34d399"/>
+    <circle cx="39" cy="34" r="1.8" fill="#34d399"/>
+  </svg>`;
+}
+
+export function wallIcon(): string {
+  return `<svg class="entity-svg entity-svg-wall" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <rect x="9" y="9" width="30" height="30" rx="5" stroke="currentColor" stroke-width="2" fill="rgba(245,158,11,0.10)"/>
+    <path d="M18 22V18C18 14.7 20.7 12 24 12C27.3 12 30 14.7 30 18V22" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+    <rect x="15" y="22" width="18" height="13" rx="3" stroke="currentColor" stroke-width="2" fill="rgba(245,158,11,0.22)"/>
+    <circle cx="24" cy="28" r="2.2" fill="#fde68a"/>
+    <line x1="24" y1="30" x2="24" y2="33" stroke="#fde68a" stroke-width="2" stroke-linecap="round"/>
+  </svg>`;
+}
+
+export function renderHpBar(
+  hp: number,
+  maxHp: number,
+  variant: EntityVisualVariant
+): string {
+  const safeMax = Math.max(1, Math.trunc(maxHp));
+  const safeHp = Math.min(safeMax, Math.max(0, Math.trunc(hp)));
+
+  const segments: string[] = [];
+  for (let i = 0; i < safeMax; i += 1) {
+    const filled = i < safeHp;
+    segments.push(
+      `<span class="hp-seg ${filled ? 'hp-seg-filled' : 'hp-seg-empty'} hp-seg-${variant}"></span>`
+    );
+  }
+
+  return `<div class="hp-bar" aria-label="HP ${safeHp}/${safeMax}">${segments.join('')}</div>`;
+}
