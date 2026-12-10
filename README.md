@@ -1,9 +1,16 @@
 # BlueJ Agentic Engineering Harness
 
+<p align="center">
+  <strong>English</strong> | <a href="./README.zh-CN.md">简体中文</a>
+</p>
+
 > **From Vibe Coding to Industrial-Grade Agent Loops** — an open-source, cross-platform (**macOS & Windows**) **Harness Engineering** system built natively for **Google Antigravity**, forged in public through real software delivery.
+>
+> **从 Vibe Coding 到工业级 Agent 工程闭环** —— 原生面向 **Google Antigravity**、跨平台（macOS & Windows）的开源 **Harness Engineering** 体系，通过真实软件交付实战淬炼而成。👉 [阅读完整中文文档](./README.zh-CN.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Release](https://img.shields.io/badge/Release-v0.1.0-22d3ee.svg)](#4-release-roadmap-harness-engineering-series)
+[![中文文档](https://img.shields.io/badge/文档-简体中文-0ea5e9.svg)](./README.zh-CN.md)
 
 ---
 
