@@ -14,36 +14,59 @@
 
 ---
 
-## Why Harness Engineering?
+## Just Cloned? 3-Minute Zero-Setup Walkthrough (Start Here!)
 
-Modern coding agents rarely fail because the underlying LLM is too weak — they fail because the **harness** around the model is missing.
+**No extra project or config needed yet!** This repository already includes `.agents/plugins.json` and `plugins/bluej/` pre-wired, so you can test the full Agent Loop and playable proving ground (`Neon Protocol`) right inside this folder:
 
-BlueJ turns principles from leading AI engineering research into **copy-and-run code** you can drop into any real repository today:
+```bash
+git clone https://github.com/bluej-agents/bluej-harness.git
+cd bluej-harness
+```
 
-| Engineering Pillar | Research Inspiration | What BlueJ Ships in `v0.1` (Ready Now) |
-| :--- | :--- | :--- |
-| **Context Budgeting & Progressive Disclosure** | **Anthropic** (*Effective Context Engineering for AI Agents*) — fighting *Context Rot* by curating the smallest set of high-signal tokens | Strict size cap: `plugins/bluej/rules/AGENTS.md` (**1.3 KB / 8 KB cap**); detailed procedures & checklists load on demand via `skills/` and `references/` |
-| **Repository as System of Record & Dynamic Routing** | **OpenAI** (*Harness Engineering: Leveraging Codex in an Agent-First World*) — `AGENTS.md` as a map, treating agent failures as harness signals | Native `.agents/plugins.json` hot-loading + `bluej-router` enforcing **Spec → Slice → TDD → Verify** (`spec-forge`, `slice-planner`, `tdd-builder`, `browser-verify`) |
-| **Anti-Rationalization & Structural Self-Testing** | **Addy Osmani** ([`addyosmani/agent-skills`](https://github.com/addyosmani/agent-skills), MIT) — excuse tables & workflow evals | `plugins/bluej/references/anti-rationalization.md` + zero-dependency `evals/structural/run.mjs` (**12 deterministic structural, budget & isolation checks**) |
+### Step 1: Verify the Structural Gate — Then Intentionally Break It (30s, Node.js v20+ LTS)
+```bash
+node evals/structural/run.mjs
+```
+- **Expected output**: **`12 passed, 0 failed (ALL GREEN)`** — verifying plugin manifest schema, 8 KB context-budget caps, YAML frontmatter, markdown links, LF line endings, zero local absolute paths, and strict plugin isolation.
+- **Hands-on break-test**: Paste ~9 KB of filler text (or a local absolute path) into `plugins/bluej/rules/AGENTS.md` and re-run `node evals/structural/run.mjs` — watch the harness catch the violation immediately with exit code 1! Reset afterward with `git checkout -- plugins/bluej/rules/AGENTS.md`.
 
-> **Attribution & Open-Source Ethos**: BlueJ gratefully draws inspiration from Addy Osmani's MIT-licensed `addyosmani/agent-skills` and the public engineering blogs of Google, OpenAI, and Anthropic. BlueJ is **not** a reskin or translation — it is built from first principles around Antigravity's native primitives (`AGENTS.md`, `plugins/`, progressive `skills/`, lifecycle `hooks.json`, isolated subagents, and live browser verification).
+### Step 2: Run the Pure-Engine TDD Suite & Play `Neon Protocol` (1 min)
+```bash
+cd examples/web-game
+npm install
+npm test          # 26/26 Vitest tests (20 pure engine + 6 UI i18n/SVG)
+npm run typecheck # tsc --noEmit (0 errors)
+npm run build     # Pure static production bundle
+npm run dev       # Open http://localhost:5173/?seed=42 (click EN/中文 top-right to toggle live)
+```
+- **What you can verify**: Refresh `?seed=42` ten times — board layout and initial state are **100% deterministic**. Try breaking a movement/boundary check in `src/engine/` and re-run `npm test` to see silent bugs caught in milliseconds.
+
+### Step 3: Watch the Live Agent Loop Run Inside This Repo (2 min)
+Open this cloned `bluej-harness` folder in **Google Antigravity**, start a **new session**, and send this ready-to-copy prompt:
+
+> *"Use `bluej-router` to add a Mute/Unmute toggle button to `examples/web-game` — run `spec-forge` and `slice-planner` before writing code."*
+
+**Watch for 3 observable signals that prove your Agent Loop is working:**
+1. **Signal 1 (Routing works)**: The agent pauses instead of blindly editing 5 files — it aligns edge cases with you and updates `SPEC.md` first.
+2. **Signal 2 (Exit Gate works)**: In the terminal, you see a failing **RED** test first, followed by minimal code turning it **GREEN**.
+3. **Signal 3 (Anti-rationalization works)**: The agent refuses to declare victory verbally — it attaches real terminal output and live browser verification before stopping.
 
 ---
 
-## 60-Second Quick Start: Use BlueJ `v0.1` in Your Own Project
+## 60-Second Quick Start: Drop BlueJ `v0.1` into Your Own Project
 
-You can drop `plugins/bluej/` into **any** existing repository on macOS or Windows with zero external dependencies:
+Once you have seen the loop in action, bring it into **any** existing repository on macOS or Windows with zero external dependencies:
 
 ### 1. Copy the standalone plugin into your repo
 ```text
 your-project/
 ├── .agents/
-│   └── plugins.json
+│   └── plugins.json    # create in Step 2 (5 lines below)
 └── plugins/
     └── bluej/          # copy from this repo's plugins/bluej/
 ```
 
-### 2. Register it with a workspace-relative path (`.agents/plugins.json`)
+### 2. Create `.agents/plugins.json` with these exact 5 lines
 ```json
 {
   "entries": [
@@ -60,30 +83,24 @@ User Request ──▶ bluej-router ──▶ spec-forge ──▶ slice-planner
                                   (Lock Spec)    (Thin Slices)    (RED-GREEN-REFACTOR) (Live E2E + 0 Errors)
 ```
 
-Try prompting Antigravity:
-> *"Use `bluej-router` to plan and build `<your feature>` — start with `spec-forge` and `slice-planner` before writing code."*
+> **Using Claude Code, Cursor, or Codex?**  
+> While `.agents/plugins.json` hot-loading is native to Antigravity, the core 4-part pattern (`1.3 KB AGENTS.md` routing map + `SKILL.md` Trigger/Steps/Exit Gate/Anti-Rationalization template + `evals/structural/run.mjs`) is plain Markdown & zero-dependency Node.js — you can port it directly into `CLAUDE.md` or `.cursor/rules`.
 
 ---
 
-## Try This Repository & Proving Ground (`Neon Protocol`)
+## Why Harness Engineering?
 
-Every rule and skill in BlueJ is battle-tested against a real playable web game in `examples/web-game/`: **Neon Protocol** (a 5×5 cyber-neon turn-based tactical grid roguelike).
+Modern coding agents rarely fail because the underlying LLM is too weak — they fail because the **harness** around the model is missing.
 
-### 1. Run the Harness Structural Eval Suite (requires Node.js v20+ LTS)
-```bash
-node evals/structural/run.mjs
-```
-Expected output: **`12 passed, 0 failed (ALL GREEN)`** — verifying plugin manifest validity, context-budget caps, YAML frontmatter, markdown links, LF line endings, zero local absolute paths, and strict plugin isolation.
+BlueJ turns principles from leading AI engineering research into **copy-and-run code** you can drop into any real repository today:
 
-### 2. Run the `Neon Protocol` Slice 1 Test Suite & Play Locally
-```bash
-cd examples/web-game
-npm install
-npm test          # 26/26 Vitest tests (20 pure engine + 6 UI i18n/SVG)
-npm run typecheck # tsc --noEmit (0 errors)
-npm run build     # Pure static production bundle
-npm run dev       # Open http://localhost:5173/?seed=42
-```
+| Engineering Pillar | Research Inspiration | What BlueJ Ships in `v0.1` (Ready Now) |
+| :--- | :--- | :--- |
+| **Context Budgeting & Progressive Disclosure** | **Anthropic** (*Effective Context Engineering for AI Agents*) — fighting *Context Rot* by curating the smallest set of high-signal tokens | Strict size cap: `plugins/bluej/rules/AGENTS.md` (**1.3 KB / 8 KB cap**); detailed procedures & checklists load on demand via `skills/` and `references/` |
+| **Repository as System of Record & Dynamic Routing** | **OpenAI** (*Harness Engineering: Leveraging Codex in an Agent-First World*) — `AGENTS.md` as a map, treating agent failures as harness signals | Native `.agents/plugins.json` hot-loading + `bluej-router` enforcing **Spec → Slice → TDD → Verify** (`spec-forge`, `slice-planner`, `tdd-builder`, `browser-verify`) |
+| **Anti-Rationalization & Structural Self-Testing** | **Addy Osmani** ([`addyosmani/agent-skills`](https://github.com/addyosmani/agent-skills), MIT) — excuse tables & workflow evals | `plugins/bluej/references/anti-rationalization.md` + zero-dependency `evals/structural/run.mjs` (**12 deterministic structural, budget & isolation checks**) |
+
+> **Attribution & Open-Source Ethos**: BlueJ gratefully draws inspiration from Addy Osmani's MIT-licensed `addyosmani/agent-skills` and the public engineering blogs of Google, OpenAI, and Anthropic. BlueJ is **not** a reskin or translation — it is built from first principles around Antigravity's native primitives (`AGENTS.md`, `plugins/`, progressive `skills/`, lifecycle `hooks.json`, isolated subagents, and live browser verification).
 
 ---
 
@@ -91,13 +108,13 @@ npm run dev       # Open http://localhost:5173/?seed=42
 
 ```text
 bluej-harness/
-├── .agents/                    # Workspace config (dogfoods plugins/bluej via plugins.json)
+├── .agents/                    # Workspace config (pre-wired plugins.json loads plugins/bluej out of the box)
 ├── plugins/bluej/              # 100% standalone, reusable MIT Antigravity Plugin
 │   ├── plugin.json             # Official plugin manifest
-│   ├── rules/AGENTS.md         # Always-on charter & skill routing index (<= 8 KB)
+│   ├── rules/AGENTS.md         # Always-on charter & skill routing index (1.3 KB / <= 8 KB)
 │   ├── skills/                 # 5 progressive-disclosure lifecycle skills
 │   └── references/             # On-demand anti-rationalization & evidence standard
-├── evals/structural/           # Zero-dependency cross-platform harness self-tests
+├── evals/structural/           # Zero-dependency cross-platform harness self-tests (12 checks)
 ├── examples/web-game/          # Proving ground: Neon Protocol (TypeScript + Vite + Vitest)
 └── docs/                       # Big-Tech engineering reference map & Neon Protocol full roadmap
 ```
