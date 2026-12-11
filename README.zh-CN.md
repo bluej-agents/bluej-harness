@@ -12,11 +12,85 @@
 
 ---
 
+## 刚 Clone 完？3 分钟零门槛体验指南（小白首选）
+
+**什么都不用拷，也不用先找其他项目！** 本仓库本身已经配置好 `.agents/plugins.json` 和 `plugins/bluej/`，Clone 下来即可零配置体验完整的 Agent Loop 护栏与实战游戏《Neon Protocol / 霓虹协议》。
+
+```bash
+git clone https://github.com/bluej-agents/bluej-harness.git
+cd bluej-harness
+```
+
+### 第 1 步：验结构门禁 + 亲手搞一次破坏（30 秒，需 Node.js v20+ LTS）
+```bash
+node evals/structural/run.mjs
+```
+- **预期输出**：**`12 passed, 0 failed (ALL GREEN)`**（公开仓已剥离内部开发进度文档，因此为 12 项纯净开源校验——涵盖 `plugin.json` 白名单、8 KB 上下文预算、YAML Frontmatter、Markdown 断链、LF 换行、零本机绝对路径与零私有泄漏）。
+- **推荐小实验（感受“机器守红线”）**：随便往 `plugins/bluej/rules/AGENTS.md` 里多粘贴 9 KB 废话（或写入一个本机绝对路径），再跑一遍 `node evals/structural/run.mjs`——你会亲眼看到脚本当场报红精准拦截！测完用 `git checkout -- plugins/bluej/rules/AGENTS.md` 一键还原即可。
+
+### 第 2 步：运行纯引擎 TDD 单测 & 试玩《Neon Protocol》（1 分钟）
+```bash
+cd examples/web-game
+npm install
+npm test          # 26/26 Vitest 毫秒级全绿（20 纯引擎状态机 + 6 双语/SVG UI）
+npm run typecheck # tsc --noEmit（0 报错）
+npm run build     # 纯静态生产打包
+npm run dev       # 打开 http://localhost:5173/?seed=42（右上角支持 中文/EN 局中无损切换）
+```
+- **你可以顺手验证**：浏览器用 `?seed=42` 刷新 10 次，地图与初始站位 **100% 一致可复现**；也可以试着故意改坏 `src/engine/` 里一条判断逻辑再跑 `npm test`，亲眼看单测毫秒级抓出静默 Bug。
+
+### 第 3 步：直接在本仓亲眼看 Agent Loop 真运转（2 分钟）
+在 **Google Antigravity** 中直接打开刚 Clone 下来的 `bluej-harness` 文件夹、开启一个**新对话**，直接复制下面这句现成指令发给它：
+
+> *"请用 `bluej-router` 给 `examples/web-game` 加一个「静音开关」按钮 —— 先跑 `spec-forge` 和 `slice-planner`，再动手写代码。"*
+
+**盯住对话框看这 3 个肉眼可见的信号，就能确认你的 Agent Loop 真的生效了：**
+1. **信号 ①（路由生效）**：AI 不会一上来就闷头乱改 5 个文件，而是主动停下来反问你对齐边界并更新 `SPEC.md`；
+2. **信号 ②（退出门禁生效）**：进入编码后，终端先跑出一条失败的红灯 `FAIL` 单测，再写最小实现跑成绿灯 `PASS`；
+3. **信号 ③（反偷懒与验证闭环生效）**：它绝不靠嘴说“我修好了”，而是贴出真实命令行输出与浏览器验收结果才收工。
+
+---
+
+## 60 秒搬进你自己的真实项目
+
+在上面看懂 Agent Loop 怎么运转后，想把这套规则用到你自己平时的项目里，只需 **2 步**（零外部依赖，macOS & Windows 通用）：
+
+### 1. 复制独立插件目录到你的仓库
+```text
+your-project/
+├── .agents/
+│   └── plugins.json    # 第 2 步新建，贴入下面 5 行
+└── plugins/
+    └── bluej/          # 直接复制本仓库的 plugins/bluej/
+```
+
+### 2. 新建 `.agents/plugins.json` 并原样贴入以下 5 行
+```json
+{
+  "entries": [
+    { "path": "plugins" }
+  ]
+}
+```
+
+### 3. 在 Antigravity 中打开你的项目并开启新会话
+Antigravity 会自动发现 `plugins/bluej/`，加载精简的 **1.3 KB** 常驻工程宪章（`rules/AGENTS.md`），并将 5 个生命周期技能注册为按需渐进式加载：
+
+```text
+用户需求 ──▶ bluej-router ──▶ spec-forge ──▶ slice-planner ──▶ tdd-builder ──▶ browser-verify
+                             (锁死规格边界)   (拆薄垂直切片)     (红-绿-重构 TDD)  (真机 E2E + 0 报错)
+```
+
+> **使用 Claude Code / Cursor / Codex 的朋友也能用吗？**  
+> 完全可以！Antigravity 原生支持通过 `.agents/plugins.json` 热加载整套插件；如果你使用其他 Coding Agent，可以直接参考 `plugins/bluej/rules/AGENTS.md`（1.3 KB 路由跳转表）和 `plugins/bluej/skills/*/SKILL.md` 的四段模板（Trigger / Steps / Exit Gate / 反偷懒红线），直接移植到 `CLAUDE.md` 或 `.cursor/rules`。
+
+---
+
 ## 为什么需要 Harness Engineering？
 
 现代 Coding Agent 在复杂项目里写崩，很少是因为底层大模型不够强——而是因为模型外面缺少一套靠谱的 **Harness（工程护栏与执行框架）**。
 
-BlueJ 把前沿 AI 工程团队的核心原则转化为**拿来即跑的开源代码**，让你 60 秒就能装进自己的真实代码库：
+BlueJ 把前沿 AI 工程团队的核心原则转化为**拿来即跑的开源代码**：
 
 | 核心工程支柱 | 前沿理论锚点 | BlueJ `v0.1` 已交付（立即可用） |
 | :--- | :--- | :--- |
@@ -28,74 +102,17 @@ BlueJ 把前沿 AI 工程团队的核心原则转化为**拿来即跑的开源�
 
 ---
 
-## 60 秒快速上手：把 BlueJ `v0.1` 装进你自己的项目
-
-零外部依赖，支持 macOS 与 Windows，直接把 `plugins/bluej/` 复制到任意现有仓库即可生效：
-
-### 1. 复制独立插件目录到你的仓库
-```text
-your-project/
-├── .agents/
-│   └── plugins.json
-└── plugins/
-    └── bluej/          # 直接复制本仓库的 plugins/bluej/
-```
-
-### 2. 用工作区相对路径注册插件（`.agents/plugins.json`）
-```json
-{
-  "entries": [
-    { "path": "plugins" }
-  ]
-}
-```
-
-### 3. 在 Antigravity 中打开项目并开启新会话
-Antigravity 会自动发现 `plugins/bluej/`，加载精简的 **1.3 KB** 工程宪章（`rules/AGENTS.md`），并将 5 个生命周期技能注册为按需渐进式加载：
-
-```text
-用户需求 ──▶ bluej-router ──▶ spec-forge ──▶ slice-planner ──▶ tdd-builder ──▶ browser-verify
-                             (锁死规格边界)   (拆薄垂直切片)     (红-绿-重构 TDD)  (真机 E2E + 0 报错)
-```
-
-直接这样向 Antigravity 下指令体验：
-> *"请用 `bluej-router` 规划并开发 `<你的功能>` —— 先跑 `spec-forge` 和 `slice-planner`，再动手写代码。"*
-
----
-
-## 本地运行本仓库与实战试金石（《Neon Protocol / 霓虹协议》）
-
-BlueJ 的每一条规则和每一个 Skill 都不是纸上谈兵，全部在 `examples/web-game/` 的真实可玩网页游戏——**《Neon Protocol / 霓虹协议》**（5×5 赛博霓虹回合制战术网格 Roguelike）中经过实战检验。
-
-### 1. 运行 Harness 结构自检套件（需要 Node.js v20+ LTS）
-```bash
-node evals/structural/run.mjs
-```
-预期输出：**`12 passed, 0 failed (ALL GREEN)`** —— 自动校验插件清单合法性、上下文体积预算、YAML Frontmatter、Markdown 相对链接、LF 换行符、零本机绝对路径以及插件严格零私有泄漏。
-
-### 2. 运行《Neon Protocol》Slice 1 单测并在本地游玩
-```bash
-cd examples/web-game
-npm install
-npm test          # 26/26 Vitest 全绿（20 纯引擎状态机 + 6 双语/SVG UI）
-npm run typecheck # tsc --noEmit（0 报错）
-npm run build     # 纯静态生产打包
-npm run dev       # 打开 http://localhost:5173/?seed=42（支持右上角 中文/EN 无损一键切换）
-```
-
----
-
 ## 仓库目录结构
 
 ```text
 bluej-harness/
-├── .agents/                    # 工作区配置（通过 plugins.json 自动加载 plugins/bluej）
+├── .agents/                    # 工作区配置（已自带 plugins.json，打开即自动加载 plugins/bluej）
 ├── plugins/bluej/              # 100% 独立可复用的 MIT Antigravity 插件本体
 │   ├── plugin.json             # 官方插件清单
-│   ├── rules/AGENTS.md         # 常驻工程宪章与技能路由索引（≤ 8 KB）
+│   ├── rules/AGENTS.md         # 常驻工程宪章与技能路由索引（1.3 KB / ≤ 8 KB）
 │   ├── skills/                 # 5 个渐进式披露生命周期 Skill
 │   └── references/             # 按需加载的反偷懒借口表与验收证据标准
-├── evals/structural/           # 零依赖跨平台 Harness 结构自检套件
+├── evals/structural/           # 零依赖跨平台 Harness 结构自检套件（12 项校验）
 ├── examples/web-game/          # 实战试金石：《Neon Protocol》（TypeScript + Vite + Vitest）
 └── docs/                       # 大厂工程参考映射与《Neon Protocol》完整演进规格
 ```
@@ -111,7 +128,7 @@ bluej-harness/
 | **`v0.1.0`（当前）** | **上下文预算、动态 Skill 路由与最小 Agent Loop** | `plugins/bluej/` 5 大核心技能 + 反偷懒护栏 + `evals/structural/run.mjs` | **Neon Protocol Slice 1**：确定性 5×5 纯引擎 + 双语赛博霓虹 UI（26/26 TDD）+ 真浏览器验收 |
 | **`v0.2.0`（下一期）** | **长期记忆分层设计与跨会话/跨设备零失忆** | 可复用 `memory-kit` 技能（4 层记忆模板 + 一键初始化与防膨胀巡检脚本） | 跨会话/跨设备 3 秒续接推进 **Slice 2** 战术引擎 |
 | **`v0.3.0`** | **多租户 Overlay、权限边界锁死与确定性 Hooks 硬拦截** | 跨平台 `hooks.json`（`SessionStart` / `PreToolUse` / `Stop`）+ 可运行 `examples/enterprise-overlay/` 组织策略样板 + 最小权限 Subagent | **Slice 2 完整战术灵魂**：敌方意图预告、推击/撞墙/深渊/借刀杀人连锁、Undo + `Stop` Hook 实机抓包 |
-| **`v1.0.0`** | **闭环验收、多 Agent 编排与 3-Tier Eval 体系** | 专家 Subagent 团队 + 双通道浏览器自动验收 + 完整 `structural` / `routing` / `behavioral` 三层 Eval | **Slice 3–4**：5 波次肉鸽构筑升级、赛博视听打磨、公网试玩上线 |
+| **`v1.0.0`** | **闭环验收、多 Agent 编排与 3-Tier Eval 体系** | 专家 Subagent 团队 + 双通道浏览器自动验收 + 完整 `structural` / `routing` / `behavioral` 三层 Eval | **Slices 3–4**：5 波次肉鸽构筑升级、赛博视听打磨、公网试玩上线 |
 
 ---
 
