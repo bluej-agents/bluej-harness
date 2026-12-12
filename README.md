@@ -60,7 +60,7 @@ Once you have seen the loop in action, bring it into **any** existing repository
 ### 1. Copy the standalone plugin into your repo
 ```text
 your-project/
-├── .agents/
+├── .agents/            # hidden dot-folder (press Cmd+Shift+. in macOS Finder)
 │   └── plugins.json    # create in Step 2 (5 lines below)
 └── plugins/
     └── bluej/          # copy from this repo's plugins/bluej/
@@ -84,7 +84,7 @@ User Request ──▶ bluej-router ──▶ spec-forge ──▶ slice-planner
 ```
 
 > **Using Claude Code, Cursor, or Codex?**  
-> While `.agents/plugins.json` hot-loading is native to Antigravity, the core 4-part pattern (`1.3 KB AGENTS.md` routing map + `SKILL.md` Trigger/Steps/Exit Gate/Anti-Rationalization template + `evals/structural/run.mjs`) is plain Markdown & zero-dependency Node.js — you can port it directly into `CLAUDE.md` or `.cursor/rules`.
+> While `.agents/plugins.json` hot-loading is native to Antigravity, the core 4-file pattern (`1.3 KB AGENTS.md` routing map + `SKILL.md` Trigger/Steps/Exit Gate/Anti-Rationalization template + `evals/structural/run.mjs`) is plain Markdown & zero-dependency Node.js — place the routing map in root `CLAUDE.md` (with skills in `.claude/skills/`) for Claude Code, or in `.cursor/rules/` for Cursor.
 
 ---
 
@@ -134,6 +134,8 @@ Each milestone delivers **immediately runnable open-source harness capabilities*
 
 ---
 
-## License
+## License & Notice
 
 Released under the [MIT License](./LICENSE).
+
+> *Note: `Neon Protocol` in `examples/web-game/` is an open-source engineering teaching demo built solely for BlueJ and has no affiliation with any similarly named commercial games on Steam or other platforms.*

@@ -53,12 +53,12 @@ npm run dev       # 打开 http://localhost:5173/?seed=42（右上角支持 中�
 
 ## 60 秒搬进你自己的真实项目
 
-在上面看懂 Agent Loop 怎么运转后，想把这套规则用到你自己平时的项目里，只需 **2 步**（零外部依赖，macOS & Windows 通用）：
+在上面看懂 Agent Loop 怎么运转后，想把这套规则用到你自己平时的项目里，只需 **3 步**（零外部依赖，macOS & Windows 通用）：
 
 ### 1. 复制独立插件目录到你的仓库
 ```text
 your-project/
-├── .agents/
+├── .agents/            # 隐藏文件夹（macOS 访达按 Cmd+Shift+. 显示）
 │   └── plugins.json    # 第 2 步新建，贴入下面 5 行
 └── plugins/
     └── bluej/          # 直接复制本仓库的 plugins/bluej/
@@ -82,7 +82,7 @@ Antigravity 会自动发现 `plugins/bluej/`，加载精简的 **1.3 KB** 常驻
 ```
 
 > **使用 Claude Code / Cursor / Codex 的朋友也能用吗？**  
-> 完全可以！Antigravity 原生支持通过 `.agents/plugins.json` 热加载整套插件；如果你使用其他 Coding Agent，可以直接参考 `plugins/bluej/rules/AGENTS.md`（1.3 KB 路由跳转表）和 `plugins/bluej/skills/*/SKILL.md` 的四段模板（Trigger / Steps / Exit Gate / 反偷懒红线），直接移植到 `CLAUDE.md` 或 `.cursor/rules`。
+> 完全可以！Antigravity 原生支持通过 `.agents/plugins.json` 热加载整套插件；如果你使用其他 Coding Agent，可以按各自约定目录直接移植：把 `plugins/bluej/rules/AGENTS.md`（1.3 KB 路由跳转表）移植到根目录的 `CLAUDE.md`（Claude Code）或 `.cursor/rules/`（Cursor），并把 `plugins/bluej/skills/*/SKILL.md` 放入 `.claude/skills/` 或 `.cursor/rules/`。
 
 ---
 
@@ -132,6 +132,8 @@ bluej-harness/
 
 ---
 
-## 开源协议
+## 开源协议与说明
 
 基于 [MIT License](./LICENSE) 开源发布。
+
+> *注：本仓库 `examples/web-game/` 中的《Neon Protocol / 霓虹协议》仅为 BlueJ 开源工程教学演示 Demo，与 Steam 或其他平台同名商业游戏无任何关联。*
