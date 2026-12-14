@@ -41,6 +41,7 @@ function makeTurnState(overrides: Partial<GameState> = {}): GameState {
     phase: 'player_turn',
     hasMoved: true,
     hasAttacked: true,
+    intents: [],
     log: [{ type: 'turn_start', turn: 1 }],
     ...overrides
   };

@@ -39,6 +39,27 @@ const SAMPLE_EVENTS: readonly TurnEvent[] = [
     remainingHp: 0,
     destroyed: true
   },
+  {
+    type: 'push_resolved',
+    enemyId: 'drone-1',
+    from: { x: 2, y: 2 },
+    to: { x: 2, y: 1 }
+  },
+  {
+    type: 'pit_kill',
+    enemyId: 'drone-1',
+    pitPos: { x: 2, y: 1 }
+  },
+  {
+    type: 'collision_damage',
+    enemyId: 'drone-1',
+    enemyPos: { x: 2, y: 2 },
+    bumpedType: 'wall',
+    bumpedPos: { x: 2, y: 1 },
+    damage: 1,
+    enemyRemainingHp: 0,
+    enemyDestroyed: true
+  },
   { type: 'enemy_move', enemyId: 'drone-2', from: { x: 4, y: 1 }, to: { x: 4, y: 0 } },
   {
     type: 'enemy_attack',

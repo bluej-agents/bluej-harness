@@ -137,6 +137,19 @@ export function createInitialBoard(rawSeed: number = DEFAULT_SEED): BoardState {
     }
   }
 
+  // Place 1 Data Pit in middle rows (y in [1..3]), avoiding player start and preserving full floor connectivity.
+  let placedPits = 0;
+  for (const candidate of shuffledWallCandidates) {
+    if (placedPits >= 1) break;
+    if (tiles[candidate.y]![candidate.x] !== 'floor') continue;
+    tiles[candidate.y]![candidate.x] = 'pit';
+    if (isBoardConnected(tiles)) {
+      placedPits += 1;
+    } else {
+      tiles[candidate.y]![candidate.x] = 'floor';
+    }
+  }
+
   // Spawn 2 Basic Drones on empty floor tiles in top rows (y in [0..1]).
   const enemyCandidates: GridPos[] = [];
   for (let y = 0; y <= 1; y += 1) {

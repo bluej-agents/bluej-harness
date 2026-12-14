@@ -1,7 +1,7 @@
 export const GRID_SIZE = 5;
 export const DEFAULT_SEED = 42;
 
-export type TileType = 'floor' | 'wall';
+export type TileType = 'floor' | 'wall' | 'pit';
 
 export interface GridPos {
   readonly x: number;
@@ -50,6 +50,34 @@ export interface BoardState {
   readonly enemies: readonly EnemyUnit[];
 }
 
+export type EnemyIntent =
+  | {
+      readonly enemyId: string;
+      readonly kind: 'attack';
+      readonly targetType: 'core' | 'player';
+      readonly targetId: string;
+      readonly targetPos: GridPos;
+      readonly damage: number;
+    }
+  | {
+      readonly enemyId: string;
+      readonly kind: 'move_attack';
+      readonly moveTo: GridPos;
+      readonly targetType: 'core' | 'player';
+      readonly targetId: string;
+      readonly targetPos: GridPos;
+      readonly damage: number;
+    }
+  | {
+      readonly enemyId: string;
+      readonly kind: 'advance';
+      readonly moveTo: GridPos;
+    }
+  | {
+      readonly enemyId: string;
+      readonly kind: 'wait';
+    };
+
 export type TurnEvent =
   | { readonly type: 'player_move'; readonly from: GridPos; readonly to: GridPos }
   | {
@@ -59,6 +87,30 @@ export type TurnEvent =
       readonly damage: number;
       readonly remainingHp: number;
       readonly destroyed: boolean;
+    }
+  | {
+      readonly type: 'push_resolved';
+      readonly enemyId: string;
+      readonly from: GridPos;
+      readonly to: GridPos;
+    }
+  | {
+      readonly type: 'pit_kill';
+      readonly enemyId: string;
+      readonly pitPos: GridPos;
+    }
+  | {
+      readonly type: 'collision_damage';
+      readonly enemyId: string;
+      readonly enemyPos: GridPos;
+      readonly bumpedType: 'wall' | 'edge' | 'enemy' | 'core';
+      readonly bumpedPos: GridPos;
+      readonly bumpedId?: string;
+      readonly damage: number;
+      readonly enemyRemainingHp: number;
+      readonly enemyDestroyed: boolean;
+      readonly bumpedRemainingHp?: number;
+      readonly bumpedDestroyed?: boolean;
     }
   | { readonly type: 'enemy_move'; readonly enemyId: string; readonly from: GridPos; readonly to: GridPos }
   | {
@@ -79,6 +131,7 @@ export interface GameState extends BoardState {
   readonly phase: GamePhase;
   readonly hasMoved: boolean;
   readonly hasAttacked: boolean;
+  readonly intents: readonly EnemyIntent[];
   readonly log: readonly TurnEvent[];
 }
 

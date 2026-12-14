@@ -13,7 +13,7 @@ import {
   getMessages,
   type Locale
 } from './i18n.ts';
-import { coreIcon, droneIcon, mechIcon, renderHpBar, wallIcon } from './icons.ts';
+import { coreIcon, droneIcon, mechIcon, pitIcon, renderHpBar, wallIcon } from './icons.ts';
 
 export interface UiRenderOptions {
   readonly locale: Locale;
@@ -49,6 +49,7 @@ export function renderGame(
 
       let cellClass = 'cell';
       if (tile === 'wall') cellClass += ' cell-wall';
+      if (tile === 'pit') cellClass += ' cell-pit';
       if (isPlayer) cellClass += ' cell-player';
       if (core) cellClass += ' cell-core';
       if (enemy) cellClass += ' cell-enemy';
@@ -62,6 +63,9 @@ export function renderGame(
       if (tile === 'wall') {
         roleTagHtml = `<span class="cell-tag cell-tag-wall">${t.entities.wall}</span>`;
         centerHtml = wallIcon();
+      } else if (tile === 'pit') {
+        roleTagHtml = `<span class="cell-tag cell-tag-pit">${t.entities.pit}</span>`;
+        centerHtml = pitIcon();
       } else if (isPlayer) {
         roleTagHtml = `<span class="cell-tag cell-tag-player">${t.entities.player}</span>`;
         centerHtml = mechIcon();
@@ -84,7 +88,9 @@ export function renderGame(
           ? 'reachable'
           : tile === 'wall'
             ? 'wall'
-            : 'idle';
+            : tile === 'pit'
+              ? 'pit'
+              : 'idle';
 
       cellsHtml.push(`
         <button
@@ -168,6 +174,7 @@ export function renderGame(
           <span class="legend-item"><span class="legend-dot legend-dot-magenta"></span>${t.legend.attackable}</span>
           <span class="legend-item"><span class="legend-dot legend-dot-emerald"></span>${t.legend.core}</span>
           <span class="legend-item"><span class="legend-dot legend-dot-amber"></span>${t.entities.wall}</span>
+          <span class="legend-item"><span class="legend-dot legend-dot-purple"></span>${t.entities.pit}</span>
         </div>
       </section>
 

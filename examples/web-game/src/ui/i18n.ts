@@ -14,6 +14,7 @@ export interface UiMessages {
   readonly phases: Record<GamePhase, string>;
   readonly entities: {
     readonly wall: string;
+    readonly pit: string;
     readonly player: string;
     readonly core: string;
     readonly enemyPrefix: string;
@@ -49,7 +50,7 @@ const MESSAGES: Record<Locale, UiMessages> = {
   zh: {
     docTitle: '霓虹协议 — 战术网格',
     brandTitle: '霓虹协议',
-    brandSubtitle: 'v0.1 战术网格',
+    brandSubtitle: 'v0.2 战术引擎',
     seedLabel: '种子',
     turnLabel: '回合',
     phaseLabel: '阶段',
@@ -61,6 +62,7 @@ const MESSAGES: Record<Locale, UiMessages> = {
     },
     entities: {
       wall: '防火墙',
+      pit: '深渊',
       player: '机甲',
       core: '核心',
       enemyPrefix: '病毒-'
@@ -94,7 +96,7 @@ const MESSAGES: Record<Locale, UiMessages> = {
   en: {
     docTitle: 'Neon Protocol — Tactical Grid',
     brandTitle: 'Neon Protocol',
-    brandSubtitle: 'v0.1 Tactical Grid',
+    brandSubtitle: 'v0.2 Tactical Core',
     seedLabel: 'SEED',
     turnLabel: 'TURN',
     phaseLabel: 'PHASE',
@@ -106,6 +108,7 @@ const MESSAGES: Record<Locale, UiMessages> = {
     },
     entities: {
       wall: 'WALL',
+      pit: 'PIT',
       player: 'MECH',
       core: 'CORE',
       enemyPrefix: 'DRONE-'
@@ -217,9 +220,31 @@ export function formatTurnEvent(
         };
       case 'player_attack':
         return {
-          text: `Pulse Strike hit ${event.targetId} for ${event.damage} DMG${event.destroyed ? ' [DESTROYED]' : ` (${event.remainingHp} HP left)`}`,
+          text: `Pulse Push hit ${event.targetId} for ${event.damage} DMG${event.destroyed ? ' [DESTROYED]' : ` (${event.remainingHp} HP left)`}`,
           kind: 'player'
         };
+      case 'push_resolved':
+        return {
+          text: `${event.enemyId} pushed (${event.from.x},${event.from.y}) -> (${event.to.x},${event.to.y})`,
+          kind: 'player'
+        };
+      case 'pit_kill':
+        return {
+          text: `${event.enemyId} dropped into Data Pit (${event.pitPos.x},${event.pitPos.y}) [INSTANT KILL]`,
+          kind: 'player'
+        };
+      case 'collision_damage': {
+        const bumpedLabel =
+          event.bumpedType === 'wall'
+            ? 'Firewall'
+            : event.bumpedType === 'edge'
+              ? 'Grid Edge'
+              : event.bumpedId ?? event.bumpedType;
+        return {
+          text: `${event.enemyId} slammed into ${bumpedLabel} for +${event.damage} collision DMG${event.enemyDestroyed ? ' [DESTROYED]' : ` (${event.enemyRemainingHp} HP left)`}`,
+          kind: 'player'
+        };
+      }
       case 'enemy_move':
         return {
           text: `${event.enemyId} advanced (${event.from.x},${event.from.y}) -> (${event.to.x},${event.to.y})`,
@@ -248,9 +273,33 @@ export function formatTurnEvent(
       };
     case 'player_attack':
       return {
-        text: `脉冲打击命中 ${formatEnemyName(event.targetId, 'zh')}，造成 ${event.damage} 点伤害${event.destroyed ? ' [已清除]' : `（剩余 ${event.remainingHp} 血）`}`,
+        text: `脉冲推击命中 ${formatEnemyName(event.targetId, 'zh')}，造成 ${event.damage} 点伤害${event.destroyed ? ' [已清除]' : `（剩余 ${event.remainingHp} 血）`}`,
         kind: 'player'
       };
+    case 'push_resolved':
+      return {
+        text: `${formatEnemyName(event.enemyId, 'zh')} 被击退 (${event.from.x},${event.from.y}) -> (${event.to.x},${event.to.y})`,
+        kind: 'player'
+      };
+    case 'pit_kill':
+      return {
+        text: `${formatEnemyName(event.enemyId, 'zh')} 坠入数据深渊 (${event.pitPos.x},${event.pitPos.y}) [瞬间清除]`,
+        kind: 'player'
+      };
+    case 'collision_damage': {
+      const bumpedLabel =
+        event.bumpedType === 'wall'
+          ? '防火墙'
+          : event.bumpedType === 'edge'
+            ? '边界壁'
+            : event.bumpedType === 'core'
+              ? formatTargetName('core', event.bumpedId ?? 'core-1', 'zh')
+              : formatEnemyName(event.bumpedId ?? 'drone-1', 'zh');
+      return {
+        text: `${formatEnemyName(event.enemyId, 'zh')} 撞击 ${bumpedLabel}，额外承受 ${event.damage} 点碰撞伤害${event.enemyDestroyed ? ' [已清除]' : `（剩余 ${event.enemyRemainingHp} 血）`}`,
+        kind: 'player'
+      };
+    }
     case 'enemy_move':
       return {
         text: `${formatEnemyName(event.enemyId, 'zh')} 推进 (${event.from.x},${event.from.y}) -> (${event.to.x},${event.to.y})`,

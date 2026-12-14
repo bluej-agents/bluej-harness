@@ -11,7 +11,9 @@ import {
   type ActionErrorCode,
   type ActionResult,
   type CoreNode,
+  type EnemyIntent,
   type EnemyUnit,
+  type GamePhase,
   type GameState,
   type GridPos,
   type PlayerUnit,
@@ -187,6 +189,70 @@ function findNextStepTowardTarget(
   return candidates[0]?.firstStep ?? null;
 }
 
+export function computeEnemyIntents(
+  state: Pick<GameState, 'tiles' | 'player' | 'cores' | 'enemies'>
+): EnemyIntent[] {
+  const livingTargets = getLivingTargets(state.player, state.cores);
+  const simEnemies: EnemyUnit[] = state.enemies.map((e) => ({ ...e }));
+  const intents: EnemyIntent[] = [];
+
+  for (let i = 0; i < simEnemies.length; i += 1) {
+    const enemy = simEnemies[i];
+    if (!enemy || enemy.hp <= 0) continue;
+
+    if (livingTargets.length === 0) {
+      intents.push({ enemyId: enemy.id, kind: 'wait' });
+      continue;
+    }
+
+    const adjacentTarget = findAdjacentTarget(enemy.pos, livingTargets);
+    if (adjacentTarget) {
+      intents.push({
+        enemyId: enemy.id,
+        kind: 'attack',
+        targetType: adjacentTarget.targetType,
+        targetId: adjacentTarget.id,
+        targetPos: adjacentTarget.pos,
+        damage: enemy.attackDamage
+      });
+      continue;
+    }
+
+    const nextStep = findNextStepTowardTarget(
+      { tiles: state.tiles, player: state.player, cores: state.cores, enemies: simEnemies },
+      enemy,
+      livingTargets
+    );
+
+    if (!nextStep) {
+      intents.push({ enemyId: enemy.id, kind: 'wait' });
+      continue;
+    }
+
+    simEnemies[i] = { ...enemy, pos: nextStep };
+    const postMoveTarget = findAdjacentTarget(nextStep, livingTargets);
+    if (postMoveTarget) {
+      intents.push({
+        enemyId: enemy.id,
+        kind: 'move_attack',
+        moveTo: nextStep,
+        targetType: postMoveTarget.targetType,
+        targetId: postMoveTarget.id,
+        targetPos: postMoveTarget.pos,
+        damage: enemy.attackDamage
+      });
+    } else {
+      intents.push({
+        enemyId: enemy.id,
+        kind: 'advance',
+        moveTo: nextStep
+      });
+    }
+  }
+
+  return intents;
+}
+
 export function createGame(seed: number = DEFAULT_SEED): GameState {
   const board = createInitialBoard(seed);
   return {
@@ -195,6 +261,7 @@ export function createGame(seed: number = DEFAULT_SEED): GameState {
     phase: 'player_turn',
     hasMoved: false,
     hasAttacked: false,
+    intents: computeEnemyIntents(board),
     log: [{ type: 'turn_start', turn: 1 }]
   };
 }
@@ -272,13 +339,21 @@ export function movePlayer(state: GameState, target: GridPos): ActionResult {
     to: target
   };
 
+  const movedPlayer: PlayerUnit = {
+    ...state.player,
+    pos: { x: target.x, y: target.y }
+  };
+
   const nextState: GameState = {
     ...state,
-    player: {
-      ...state.player,
-      pos: { x: target.x, y: target.y }
-    },
+    player: movedPlayer,
     hasMoved: true,
+    intents: computeEnemyIntents({
+      tiles: state.tiles,
+      player: movedPlayer,
+      cores: state.cores,
+      enemies: state.enemies
+    }),
     log: [...state.log, event]
   };
 
@@ -303,7 +378,8 @@ export function attackEnemy(state: GameState, target: GridPos): ActionResult {
     return fail(state, 'OUT_OF_BOUNDS');
   }
 
-  const enemy = state.enemies.find((e) => e.hp > 0 && posEquals(e.pos, target));
+  const enemyIndex = state.enemies.findIndex((e) => e.hp > 0 && posEquals(e.pos, target));
+  const enemy = enemyIndex >= 0 ? state.enemies[enemyIndex] : undefined;
   if (!enemy) {
     return fail(state, 'INVALID_TARGET');
   }
@@ -313,12 +389,12 @@ export function attackEnemy(state: GameState, target: GridPos): ActionResult {
   }
 
   const damage = state.player.attackDamage;
-  const remainingHp = Math.max(0, enemy.hp - damage);
-  const destroyed = remainingHp === 0;
+  const remainingHpAfterHit = Math.max(0, enemy.hp - damage);
+  const destroyedByHit = remainingHpAfterHit === 0;
 
-  const updatedEnemies: EnemyUnit[] = state.enemies
-    .map((e) => (e.id === enemy.id ? { ...e, hp: remainingHp } : e))
-    .filter((e) => e.hp > 0);
+  const workingEnemies: EnemyUnit[] = state.enemies.map((e) => ({ ...e }));
+  const workingCores: CoreNode[] = state.cores.map((c) => ({ ...c }));
+  workingEnemies[enemyIndex] = { ...enemy, hp: remainingHpAfterHit };
 
   const events: TurnEvent[] = [
     {
@@ -326,15 +402,126 @@ export function attackEnemy(state: GameState, target: GridPos): ActionResult {
       targetId: enemy.id,
       targetPos: enemy.pos,
       damage,
-      remainingHp,
-      destroyed
+      remainingHp: remainingHpAfterHit,
+      destroyed: destroyedByHit
     }
   ];
 
-  const hasLivingCore = state.cores.some((c) => c.hp > 0);
-  const isVictory = updatedEnemies.length === 0 && state.player.hp > 0 && hasLivingCore;
+  // G1: Only resolve knockback if the target survived the base hit.
+  if (!destroyedByHit) {
+    const pushDir: GridPos = {
+      x: enemy.pos.x - state.player.pos.x,
+      y: enemy.pos.y - state.player.pos.y
+    };
+    const dest: GridPos = {
+      x: enemy.pos.x + pushDir.x,
+      y: enemy.pos.y + pushDir.y
+    };
 
-  if (isVictory) {
+    const collisionDamage = 1;
+    const isOob = !isInBounds(dest);
+    const destTile = isOob ? undefined : state.tiles[dest.y]?.[dest.x];
+
+    if (isOob || destTile === 'wall') {
+      // G2: Out-of-bounds edge or wall stops knockback and deals +1 collision damage.
+      const nextHp = Math.max(0, remainingHpAfterHit - collisionDamage);
+      workingEnemies[enemyIndex] = { ...workingEnemies[enemyIndex]!, hp: nextHp };
+      events.push({
+        type: 'collision_damage',
+        enemyId: enemy.id,
+        enemyPos: enemy.pos,
+        bumpedType: isOob ? 'edge' : 'wall',
+        bumpedPos: dest,
+        damage: collisionDamage,
+        enemyRemainingHp: nextHp,
+        enemyDestroyed: nextHp === 0
+      });
+    } else if (destTile === 'pit') {
+      // Data Pit: instant kill
+      workingEnemies[enemyIndex] = { ...workingEnemies[enemyIndex]!, pos: dest, hp: 0 };
+      events.push({
+        type: 'pit_kill',
+        enemyId: enemy.id,
+        pitPos: dest
+      });
+    } else {
+      const bumpedEnemyIdx = workingEnemies.findIndex(
+        (e, idx) => idx !== enemyIndex && e.hp > 0 && posEquals(e.pos, dest)
+      );
+      const bumpedCoreIdx = workingCores.findIndex((c) => c.hp > 0 && posEquals(c.pos, dest));
+
+      if (bumpedEnemyIdx >= 0) {
+        const bumped = workingEnemies[bumpedEnemyIdx]!;
+        const nextEnemyHp = Math.max(0, remainingHpAfterHit - collisionDamage);
+        const nextBumpedHp = Math.max(0, bumped.hp - collisionDamage);
+        workingEnemies[enemyIndex] = { ...workingEnemies[enemyIndex]!, hp: nextEnemyHp };
+        workingEnemies[bumpedEnemyIdx] = { ...bumped, hp: nextBumpedHp };
+        events.push({
+          type: 'collision_damage',
+          enemyId: enemy.id,
+          enemyPos: enemy.pos,
+          bumpedType: 'enemy',
+          bumpedId: bumped.id,
+          bumpedPos: dest,
+          damage: collisionDamage,
+          enemyRemainingHp: nextEnemyHp,
+          enemyDestroyed: nextEnemyHp === 0,
+          bumpedRemainingHp: nextBumpedHp,
+          bumpedDestroyed: nextBumpedHp === 0
+        });
+      } else if (bumpedCoreIdx >= 0) {
+        const bumpedCore = workingCores[bumpedCoreIdx]!;
+        const nextEnemyHp = Math.max(0, remainingHpAfterHit - collisionDamage);
+        const nextCoreHp = Math.max(0, bumpedCore.hp - collisionDamage);
+        workingEnemies[enemyIndex] = { ...workingEnemies[enemyIndex]!, hp: nextEnemyHp };
+        workingCores[bumpedCoreIdx] = { ...bumpedCore, hp: nextCoreHp };
+        events.push({
+          type: 'collision_damage',
+          enemyId: enemy.id,
+          enemyPos: enemy.pos,
+          bumpedType: 'core',
+          bumpedId: bumpedCore.id,
+          bumpedPos: dest,
+          damage: collisionDamage,
+          enemyRemainingHp: nextEnemyHp,
+          enemyDestroyed: nextEnemyHp === 0,
+          bumpedRemainingHp: nextCoreHp,
+          bumpedDestroyed: nextCoreHp === 0
+        });
+      } else {
+        // Empty floor: slide target 1 tile
+        workingEnemies[enemyIndex] = { ...workingEnemies[enemyIndex]!, pos: dest };
+        events.push({
+          type: 'push_resolved',
+          enemyId: enemy.id,
+          from: enemy.pos,
+          to: dest
+        });
+      }
+    }
+  }
+
+  const updatedEnemies = workingEnemies.filter((e) => e.hp > 0);
+  const hasLivingCore = workingCores.some((c) => c.hp > 0);
+
+  // G3: Defeat (all Cores lost or Player lost) takes priority over Victory on mutual destruction.
+  let nextPhase: GamePhase = state.phase;
+  if (state.player.hp <= 0) {
+    nextPhase = 'defeat';
+    events.push({
+      type: 'game_over',
+      outcome: 'defeat',
+      reason: 'Vanguard mech destroyed.'
+    });
+  } else if (!hasLivingCore) {
+    nextPhase = 'defeat';
+    events.push({
+      type: 'game_over',
+      outcome: 'defeat',
+      reason: 'All Core Nodes destroyed.'
+    });
+  } else if (updatedEnemies.length === 0) {
+    nextPhase = 'victory';
     events.push({
       type: 'game_over',
       outcome: 'victory',
@@ -342,11 +529,23 @@ export function attackEnemy(state: GameState, target: GridPos): ActionResult {
     });
   }
 
+  const nextIntents =
+    nextPhase === 'player_turn'
+      ? computeEnemyIntents({
+          tiles: state.tiles,
+          player: state.player,
+          cores: workingCores,
+          enemies: updatedEnemies
+        })
+      : [];
+
   const nextState: GameState = {
     ...state,
+    cores: workingCores,
     enemies: updatedEnemies,
     hasAttacked: true,
-    phase: isVictory ? 'victory' : state.phase,
+    phase: nextPhase,
+    intents: nextIntents,
     log: [...state.log, ...events]
   };
 
@@ -458,6 +657,7 @@ export function endTurn(state: GameState): ActionResult {
       cores,
       enemies,
       phase: 'defeat',
+      intents: [],
       log: [...state.log, ...events]
     };
 
@@ -480,6 +680,12 @@ export function endTurn(state: GameState): ActionResult {
     phase: 'player_turn',
     hasMoved: false,
     hasAttacked: false,
+    intents: computeEnemyIntents({
+      tiles: state.tiles,
+      player,
+      cores,
+      enemies
+    }),
     log: [...state.log, ...events]
   };
 

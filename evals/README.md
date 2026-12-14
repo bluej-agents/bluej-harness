@@ -12,6 +12,7 @@ From the repository root (requires Node.js v20+):
 
 ```bash
 node evals/structural/run.mjs
+node --test evals/structural/memory-kit.test.mjs
 ```
 
 Optional flags:

@@ -16,3 +16,4 @@ Activate the matching BlueJ skill instead of improvising ad-hoc steps:
 - **Agreed spec ready to decompose**: `slice-planner`
 - **Active slice or bug ready to implement**: `tdd-builder`
 - **Web UI / interactive flow ready to verify**: `browser-verify`
+- **Long-term memory bootstrap / session handoff**: `memory-kit`
