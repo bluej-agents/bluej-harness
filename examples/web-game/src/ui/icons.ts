@@ -48,6 +48,14 @@ export function wallIcon(): string {
   </svg>`;
 }
 
+export function pitIcon(): string {
+  return `<svg class="entity-svg entity-svg-pit" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <polygon points="24,6 42,24 24,42 6,24" stroke="currentColor" stroke-width="2" fill="rgba(168,85,247,0.12)"/>
+    <polygon points="24,13 35,24 24,35 13,24" stroke="#c084fc" stroke-width="1.8" stroke-dasharray="3 2" fill="rgba(15,6,30,0.75)"/>
+    <circle cx="24" cy="24" r="4.5" fill="#090414" stroke="#e9d5ff" stroke-width="1.6"/>
+  </svg>`;
+}
+
 export function renderHpBar(
   hp: number,
   maxHp: number,

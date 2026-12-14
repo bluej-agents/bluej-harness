@@ -30,6 +30,7 @@ const REQUIRED_CORE_SKILLS = [
   'slice-planner',
   'tdd-builder',
   'browser-verify',
+  'memory-kit',
 ];
 
 const ALLOWED_PLUGIN_MANIFEST_KEYS = new Set([
@@ -411,9 +412,28 @@ function runSuite(rootDir) {
 
     const missingCore = REQUIRED_CORE_SKILLS.filter((name) => !skillDirs.includes(name));
     if (missingCore.length > 0) {
-      fail('skills-inventory', `Missing required v0.1 core skill(s): ${missingCore.join(', ')}.`);
+      fail('skills-inventory', `Missing required core skill(s): ${missingCore.join(', ')}.`);
     } else {
-      pass('skills-inventory', `All ${REQUIRED_CORE_SKILLS.length} required v0.1 core skills present (${skillDirs.length} total).`);
+      pass('skills-inventory', `All ${REQUIRED_CORE_SKILLS.length} required core skills present (${skillDirs.length} total).`);
+    }
+
+    const requiredMemoryKitAssets = [
+      'templates/STATE.md',
+      'templates/PRINCIPLES.md',
+      'templates/DECISIONS.md',
+      'templates/LOG.md',
+      'templates/AGENTS-coldstart.md',
+      'scripts/init-memory.mjs',
+      'scripts/check-memory.mjs',
+    ];
+    const memoryKitDir = path.join(skillsDir, 'memory-kit');
+    const missingMemoryAssets = requiredMemoryKitAssets.filter(
+      (rel) => !fs.existsSync(path.join(memoryKitDir, rel)),
+    );
+    if (missingMemoryAssets.length > 0) {
+      fail('memory-kit-assets', `Missing memory-kit asset(s): ${missingMemoryAssets.join(', ')}.`);
+    } else {
+      pass('memory-kit-assets', `All ${requiredMemoryKitAssets.length} memory-kit templates and scripts present.`);
     }
 
     const seenNames = new Set();

@@ -6,7 +6,7 @@ This directory is the **standalone, reusable open-source Antigravity Plugin** fo
 - 100% general-purpose — contains **no** repository-private notes, video production metadata, or demo-specific business rules.
 - Designed to be loaded directly via `.agents/plugins.json` (workspace-relative) or installed as a standalone Antigravity plugin, and cleanly extended by enterprise overlay plugins without forking.
 
-## Current Contents (v0.1.0)
+## Current Contents (v0.2.0)
 - `plugin.json` — Official Antigravity plugin manifest
 - `rules/AGENTS.md` — Lean always-on engineering charter & skill routing cues (strictly <= 8 KB)
 - `skills/` — Progressive-disclosure lifecycle skills:
@@ -15,9 +15,9 @@ This directory is the **standalone, reusable open-source Antigravity Plugin** fo
   - `slice-planner` — Vertical-slice decomposition with file ownership and test matrices
   - `tdd-builder` — Strict Red-Green-Refactor execution and verification reporting
   - `browser-verify` — Antigravity built-in Browser subagent functional, console, and visual acceptance
+  - `memory-kit` — Generic 4-layer long-term memory templates, cross-platform initializer (`init-memory.mjs`), and anti-bloat hygiene auditor (`check-memory.mjs`)
 - `references/anti-rationalization.md` — Shared excuse-blocking table, red-flag self-interruption checklist, and verification evidence standard
 
-## Planned Additions (v0.2+)
-- `v0.2`: `skills/memory-kit/` — Generic 4-layer long-term memory templates, initializer, and anti-bloat handoff audit scripts
+## Planned Additions (v0.3+)
 - `v0.3`: `hooks.json` & `hooks/*.mjs` — Cross-platform Node.js deterministic lifecycle gates (`SessionStart`, `PreToolUse`, `Stop`) plus organization-level overlay boundary patterns
 - `v1.0`: `agents/` — Specialist least-privilege subagents (`reviewer.md`, `playtester.md`, `auditor.md`) and dual-channel browser verification

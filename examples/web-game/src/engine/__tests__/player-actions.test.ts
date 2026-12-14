@@ -62,6 +62,7 @@ function makeCustomState(overrides: Partial<GameState> = {}): GameState {
     phase: 'player_turn',
     hasMoved: false,
     hasAttacked: false,
+    intents: [],
     log: [{ type: 'turn_start', turn: 1 }],
     ...overrides
   };

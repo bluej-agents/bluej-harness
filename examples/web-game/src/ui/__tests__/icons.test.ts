@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { coreIcon, droneIcon, mechIcon, renderHpBar, wallIcon } from '../icons.ts';
+import { coreIcon, droneIcon, mechIcon, pitIcon, renderHpBar, wallIcon } from '../icons.ts';
 
 describe('UI Icons & Segmented HP Bars', () => {
-  it('renders valid inline SVG icons for all four entity types', () => {
-    for (const svg of [mechIcon(), droneIcon(), coreIcon(), wallIcon()]) {
+  it('renders valid inline SVG icons for all five entity/tile types', () => {
+    for (const svg of [mechIcon(), droneIcon(), coreIcon(), wallIcon(), pitIcon()]) {
       expect(svg.trim().startsWith('<svg')).toBe(true);
       expect(svg).toContain('viewBox="0 0 48 48"');
       expect(svg).toContain('aria-hidden="true"');
