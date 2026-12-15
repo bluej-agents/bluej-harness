@@ -29,13 +29,19 @@ node --test evals/structural/memory-kit.test.mjs
 - **预期输出**：**`13 passed, 0 failed (ALL GREEN)`** + **`6/6 passed`**（公开仓已剥离内部开发进度文档，因此为 13 项纯净开源校验——涵盖 `plugin.json` 白名单、8 KB 上下文预算、`memory-kit` 模板与脚本完整性、YAML Frontmatter、Markdown 断链、LF 换行、零本机绝对路径与零私有泄漏）。
 - **推荐小实验（感受“机器守红线”）**：随便往 `plugins/bluej/rules/AGENTS.md` 里多粘贴 9 KB 废话（或写入一个本机绝对路径），再跑一遍 `node evals/structural/run.mjs`——你会亲眼看到脚本当场报红精准拦截！测完用 `git checkout -- plugins/bluej/rules/AGENTS.md` 一键还原即可。
 
-### 第 2 步：30 秒体验 `v0.2.0` 全新 `memory-kit` 4 层长期记忆（跨会话/跨设备零失忆！）
+### 第 2 步：30 秒体验 `v0.2.0` 全新 `memory-kit` 4 层长期记忆（macOS / Windows 一键复制即跑！）
+直接在刚进入的 `bluej-harness` 根目录执行（零占位符，无需切目录）：
 ```bash
-mkdir -p /tmp/my-memory-demo && cd /tmp/my-memory-demo
-node /path/to/bluej-harness/plugins/bluej/skills/memory-kit/scripts/init-memory.mjs --with-agents
-node /path/to/bluej-harness/plugins/bluej/skills/memory-kit/scripts/check-memory.mjs
+node plugins/bluej/skills/memory-kit/scripts/init-memory.mjs --with-agents
+node plugins/bluej/skills/memory-kit/scripts/check-memory.mjs
 ```
-- **你会拿到**：一套干净通用的 4 层 `memory/` 长期记忆大脑（`STATE.md` 硬锁 ≤120 行热态、`PRINCIPLES.md` 不可稀释原则、`DECISIONS.md` 唯一编号 ADR、`LOG.md` 情景归档）+ 冷启动协议片段（`AGENTS-coldstart.md`）。试着往 `memory/STATE.md` 塞超过 120 行再跑 `check-memory.mjs`，亲眼看防膨胀门禁当场红字拦截！
+- **预期输出（`7 passed, 0 failed`）**：自动生成 4 层 `memory/` 长期记忆大脑（`STATE.md` 硬锁 ≤120 行热态、`PRINCIPLES.md` 不可稀释原则、`DECISIONS.md` 唯一编号 ADR、`LOG.md` 情景归档）+ 根目录 **`AGENTS.md`**（由 `templates/AGENTS-coldstart.md` 自动生成的冷启动协议）。
+- **推荐小实验（亲眼看防膨胀门禁红字拦截，macOS & Windows 通用）**：
+  ```bash
+  node -e "import('node:fs').then(fs => fs.appendFileSync('memory/STATE.md', '\n- filler'.repeat(125)))"
+  node plugins/bluej/skills/memory-kit/scripts/check-memory.mjs
+  ```
+  看脚本当场报红拦下超行膨胀！测完用 `node plugins/bluej/skills/memory-kit/scripts/init-memory.mjs --with-agents --force` 一键重置干净。
 
 ### 第 3 步：运行纯引擎 TDD 单测 & 试玩《Neon Protocol》`v0.2`（1 分钟）
 ```bash
@@ -48,10 +54,13 @@ npm run dev       # 打开 http://localhost:5173/?seed=42（右上角支持 中�
 ```
 - **你可以顺手验证**：浏览器用 `?seed=42` 刷新 10 次，地图（含紫色**数据深渊**）与初始站位 **100% 一致可复现**；试着把贴边病毒撞向地图边界（`+1` 碰撞伤害秒杀）或推入紫色深渊（瞬间清除），也可以故意改坏 `src/engine/` 里一条边界判断再跑 `npm test`，看单测毫秒级抓出静默 Bug。
 
-### 第 4 步：直接在本仓亲眼看 Agent Loop 真运转（2 分钟）
-在 **Google Antigravity** 中直接打开刚 Clone 下来的 `bluej-harness` 文件夹、开启一个**新对话**，直接复制下面这句现成指令发给它：
-
-> *"请用 `bluej-router` 给 `examples/web-game` 加一个「静音开关」按钮 —— 先跑 `spec-forge` 和 `slice-planner`，再动手写代码。"*
+### 第 4 步：直接在本仓亲眼看 3 秒冷启动与 Agent Loop 真运转（2 分钟）
+在 **Google Antigravity** 中直接打开刚 Clone 下来的 `bluej-harness` 文件夹、开启一个**新对话**：
+- **体验 EP02 3 秒零失忆冷启动**（完成上面第 2 步后直接发送）：
+  > *"请按 `AGENTS.md` 冷启动协议读取记忆三件套，简要汇报当前进度、核心原则与下一步计划。"*
+  亲眼看 AI 自动依次读取 `memory/STATE.md` → `memory/PRINCIPLES.md` → `memory/DECISIONS.md`，3 秒恢复完整项目脑！
+- **体验完整工程 Agent Loop**：
+  > *"请用 `bluej-router` 给 `examples/web-game` 加一个「静音开关」按钮 —— 先跑 `spec-forge` 和 `slice-planner`，再动手写代码。"*
 
 **盯住对话框看这 3 个肉眼可见的信号，就能确认你的 Agent Loop 真的生效了：**
 1. **信号 ①（路由生效）**：AI 不会一上来就闷头乱改 5 个文件，而是主动停下来反问你对齐边界并更新 `SPEC.md`；
@@ -82,8 +91,12 @@ your-project/
 }
 ```
 
-### 3. 在 Antigravity 中打开你的项目并开启新会话
-Antigravity 会自动发现 `plugins/bluej/`，加载精简的 **1.3 KB** 常驻工程宪章（`rules/AGENTS.md`），并将 **6 个生命周期技能**（含 `memory-kit`）注册为按需渐进式加载：
+### 3. 一键初始化 4 层长期记忆（可选）并在 Antigravity 中开启新会话
+在你的项目根目录运行这一行，即可生成项目专属的 `memory/` 4 层记忆与冷启动 `AGENTS.md`：
+```bash
+node plugins/bluej/skills/memory-kit/scripts/init-memory.mjs --with-agents
+```
+然后在 Antigravity 中打开你的项目并开启新会话。Antigravity 会自动发现 `plugins/bluej/`，加载精简的 **1.3 KB** 常驻工程宪章（`rules/AGENTS.md`），并将 **6 个生命周期技能**（含 `memory-kit`）注册为按需渐进式加载：
 
 ```text
 用户需求 ──▶ bluej-router ──▶ spec-forge ──▶ slice-planner ──▶ tdd-builder ──▶ browser-verify
