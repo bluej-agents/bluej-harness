@@ -32,12 +32,18 @@ node --test evals/structural/memory-kit.test.mjs
 - **Hands-on break-test**: Paste ~9 KB of filler text (or a local absolute path) into `plugins/bluej/rules/AGENTS.md` and re-run `node evals/structural/run.mjs` — watch the harness catch the violation immediately with exit code 1! Reset afterward with `git checkout -- plugins/bluej/rules/AGENTS.md`.
 
 ### Step 2: Try `memory-kit` 4-Layer Long-Term Memory in 30 Seconds (New in `v0.2.0`!)
+Run directly inside `bluej-harness/` (zero placeholders — works identically on macOS & Windows):
 ```bash
-mkdir -p /tmp/my-memory-demo && cd /tmp/my-memory-demo
-node /path/to/bluej-harness/plugins/bluej/skills/memory-kit/scripts/init-memory.mjs --with-agents
-node /path/to/bluej-harness/plugins/bluej/skills/memory-kit/scripts/check-memory.mjs
+node plugins/bluej/skills/memory-kit/scripts/init-memory.mjs --with-agents
+node plugins/bluej/skills/memory-kit/scripts/check-memory.mjs
 ```
-- **What you get**: A clean 4-layer `memory/` brain (`STATE.md` ≤120 lines hot state, `PRINCIPLES.md` immutable rules, `DECISIONS.md` numbered ADRs, `LOG.md` episodic archive) + cold-start snippet (`AGENTS-coldstart.md`). Try appending >120 lines to `memory/STATE.md` and re-running `check-memory.mjs` — watch the deterministic guard block memory bloat immediately!
+- **What you get (`7 passed, 0 failed`)**: A clean 4-layer `memory/` brain (`STATE.md` ≤120 lines hot state, `PRINCIPLES.md` immutable rules, `DECISIONS.md` numbered ADRs, `LOG.md` episodic archive) plus a root **`AGENTS.md`** cold-start protocol (generated from `templates/AGENTS-coldstart.md`).
+- **Hands-on anti-bloat test**: Push `memory/STATE.md` over 120 lines and watch the deterministic gate catch memory rot immediately (macOS & Windows):
+  ```bash
+  node -e "import('node:fs').then(fs => fs.appendFileSync('memory/STATE.md', '\n- filler'.repeat(125)))"
+  node plugins/bluej/skills/memory-kit/scripts/check-memory.mjs
+  ```
+  Reset cleanly afterward with `node plugins/bluej/skills/memory-kit/scripts/init-memory.mjs --with-agents --force`.
 
 ### Step 3: Run the Pure-Engine TDD Suite & Play `Neon Protocol` `v0.2` (1 min)
 ```bash
@@ -50,10 +56,13 @@ npm run dev       # Open http://localhost:5173/?seed=42 (click EN/中文 top-rig
 ```
 - **What you can verify**: Refresh `?seed=42` ten times — board layout (including the purple **Data Pit**) and initial state are **100% deterministic**. Push an enemy into the map edge (`+1` collision DMG) or into the Data Pit (instant kill!), and break any boundary check in `src/engine/` to watch Vitest catch it in milliseconds.
 
-### Step 4: Watch the Live Agent Loop Run Inside This Repo (2 min)
-Open this cloned `bluej-harness` folder in **Google Antigravity**, start a **new session**, and send this ready-to-copy prompt:
-
-> *"Use `bluej-router` to add a Mute/Unmute toggle button to `examples/web-game` — run `spec-forge` and `slice-planner` before writing code."*
+### Step 4: Watch Zero-Amnesia Cold Start & the Live Agent Loop (2 min)
+Open this cloned `bluej-harness` folder in **Google Antigravity** and start a **new session**:
+- **Try EP02 Zero-Amnesia Cold Start** (after Step 2 above):
+  > *"Follow `AGENTS.md` cold-start protocol: read our 3 memory files and summarize current milestone, principles, and next step."*
+  Watch the agent automatically read `memory/STATE.md` → `memory/PRINCIPLES.md` → `memory/DECISIONS.md` and recover full project context in seconds!
+- **Try the Full Engineering Agent Loop**:
+  > *"Use `bluej-router` to add a Mute/Unmute toggle button to `examples/web-game` — run `spec-forge` and `slice-planner` before writing code."*
 
 **Watch for 3 observable signals that prove your Agent Loop is working:**
 1. **Signal 1 (Routing works)**: The agent pauses instead of blindly editing 5 files — it aligns edge cases with you and updates `SPEC.md` first.
@@ -84,8 +93,12 @@ your-project/
 }
 ```
 
-### 3. Open your project in Antigravity and start a new session
-Antigravity automatically discovers `plugins/bluej/`, loads the lean **1.3 KB** engineering charter (`rules/AGENTS.md`), and registers all **6 lifecycle skills** (including `memory-kit`) for progressive on-demand loading:
+### 3. Bootstrap 4-Layer Memory (Optional, 1 Command) & Open in Antigravity
+From your project root, scaffold your project's 4-layer memory and cold-start `AGENTS.md`:
+```bash
+node plugins/bluej/skills/memory-kit/scripts/init-memory.mjs --with-agents
+```
+Then open your project in Antigravity and start a new session. Antigravity automatically discovers `plugins/bluej/`, loads the lean **1.3 KB** engineering charter (`rules/AGENTS.md`), and registers all **6 lifecycle skills** (including `memory-kit`) for progressive on-demand loading:
 
 ```text
 User Request ──▶ bluej-router ──▶ spec-forge ──▶ slice-planner ──▶ tdd-builder ──▶ browser-verify
