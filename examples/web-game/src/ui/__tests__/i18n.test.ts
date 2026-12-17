@@ -17,12 +17,15 @@ const ALL_ERROR_CODES: readonly ActionErrorCode[] = [
   'OUT_OF_BOUNDS',
   'TILE_BLOCKED',
   'OUT_OF_RANGE',
-  'INVALID_TARGET'
+  'INVALID_TARGET',
+  'NOTHING_TO_UNDO',
+  'CANNOT_UNDO_AFTER_ATTACK'
 ];
 
 const SAMPLE_EVENTS: readonly TurnEvent[] = [
   { type: 'turn_start', turn: 1 },
   { type: 'player_move', from: { x: 2, y: 3 }, to: { x: 1, y: 2 } },
+  { type: 'player_move_undo', from: { x: 1, y: 2 }, to: { x: 2, y: 3 } },
   {
     type: 'player_attack',
     targetId: 'drone-1',
@@ -81,6 +84,22 @@ const SAMPLE_EVENTS: readonly TurnEvent[] = [
     remainingHp: 0,
     destroyed: true
   },
+  {
+    type: 'enemy_attack',
+    enemyId: 'drone-1',
+    targetType: 'enemy',
+    targetId: 'drone-2',
+    targetPos: { x: 2, y: 3 },
+    damage: 1,
+    remainingHp: 0,
+    destroyed: true,
+    friendlyFire: true
+  },
+  {
+    type: 'enemy_attack_miss',
+    enemyId: 'drone-1',
+    targetPos: { x: 2, y: 3 }
+  },
   { type: 'game_over', outcome: 'victory', reason: 'All invading Drones neutralized.' },
   { type: 'game_over', outcome: 'defeat', reason: 'All Core Nodes destroyed.' }
 ];
@@ -104,6 +123,9 @@ describe('UI i18n — Bilingual zh/en Support', () => {
 
     expect(zh.brandTitle).toContain('霓虹协议');
     expect(en.brandTitle).toBe('Neon Protocol');
+    expect(zh.brandSubtitle).toContain('v0.3');
+    expect(en.brandSubtitle).toContain('v0.3');
+    expect(zh.undoMoveBtn).not.toBe(en.undoMoveBtn);
     expect(zh.endTurnBtn).not.toBe(en.endTurnBtn);
     expect(zh.restartBtn).not.toBe(en.restartBtn);
     expect(zh.entities.player).not.toBe(en.entities.player);

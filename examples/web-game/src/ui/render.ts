@@ -1,7 +1,9 @@
 import {
+  canUndoMove,
   getAttackableTargets,
   getReachableTiles,
   posEquals,
+  posKey,
   type ActionErrorCode,
   type GameState,
   type GridPos
@@ -14,11 +16,13 @@ import {
   type Locale
 } from './i18n.ts';
 import { coreIcon, droneIcon, mechIcon, pitIcon, renderHpBar, wallIcon } from './icons.ts';
+import { getLockedStrikeTargets, renderIntentOverlay } from './intent-overlay.ts';
 
 export interface UiRenderOptions {
   readonly locale: Locale;
   readonly feedbackError?: ActionErrorCode;
   readonly onCellClick: (pos: GridPos) => void;
+  readonly onUndoMove?: () => void;
   readonly onEndTurn?: () => void;
   readonly onRestart: () => void;
   readonly onToggleLocale: () => void;
@@ -33,6 +37,7 @@ export function renderGame(
   const t = getMessages(locale);
   const reachable = getReachableTiles(state);
   const attackable = getAttackableTargets(state);
+  const strikeTargets = getLockedStrikeTargets(state);
   const livingCores = state.cores.filter((c) => c.hp > 0).length;
 
   const cellsHtml: string[] = [];
@@ -46,6 +51,9 @@ export function renderGame(
       const enemy = state.enemies.find((e) => e.hp > 0 && posEquals(e.pos, pos));
       const isReachable = reachable.some((p) => posEquals(p, pos));
       const isAttackable = attackable.some((e) => posEquals(e.pos, pos));
+      const strikeInfo = strikeTargets.get(posKey(pos));
+      const isTargeted = Boolean(strikeInfo);
+      const isFriendlyFireCell = Boolean(strikeInfo?.friendlyFire);
 
       let cellClass = 'cell';
       if (tile === 'wall') cellClass += ' cell-wall';
@@ -55,6 +63,8 @@ export function renderGame(
       if (enemy) cellClass += ' cell-enemy';
       if (isReachable) cellClass += ' cell-reachable';
       if (isAttackable) cellClass += ' cell-attackable';
+      if (isTargeted) cellClass += ' cell-targeted';
+      if (isFriendlyFireCell) cellClass += ' cell-friendly-fire';
 
       let roleTagHtml = '';
       let centerHtml = '';
@@ -100,6 +110,8 @@ export function renderGame(
           data-x="${x}"
           data-y="${y}"
           data-state="${stateTag}"
+          ${isTargeted ? 'data-targeted="true"' : ''}
+          ${isFriendlyFireCell ? 'data-friendly-fire="true"' : ''}
           aria-label="${t.cellAria(x, y)}"
         >
           <span class="cell-coord">${x},${y}</span>
@@ -131,7 +143,9 @@ export function renderGame(
     })
     .join('');
 
+  const undoMoveDisabled = !options.onUndoMove || !canUndoMove(state);
   const endTurnDisabled = !options.onEndTurn || state.phase !== 'player_turn';
+  const intentOverlayHtml = renderIntentOverlay(state, locale);
 
   container.innerHTML = `
     <main class="game-shell" data-locale="${locale}">
@@ -165,8 +179,11 @@ export function renderGame(
           <span class="frame-corner corner-tr" aria-hidden="true"></span>
           <span class="frame-corner corner-bl" aria-hidden="true"></span>
           <span class="frame-corner corner-br" aria-hidden="true"></span>
-          <div class="grid-board" data-testid="grid-board">
-            ${cellsHtml.join('')}
+          <div class="grid-stage">
+            <div class="grid-board" data-testid="grid-board">
+              ${cellsHtml.join('')}
+            </div>
+            ${intentOverlayHtml}
           </div>
         </div>
         <div class="legend">
@@ -175,6 +192,8 @@ export function renderGame(
           <span class="legend-item"><span class="legend-dot legend-dot-emerald"></span>${t.legend.core}</span>
           <span class="legend-item"><span class="legend-dot legend-dot-amber"></span>${t.entities.wall}</span>
           <span class="legend-item"><span class="legend-dot legend-dot-purple"></span>${t.entities.pit}</span>
+          <span class="legend-item"><span class="legend-dot legend-dot-laser"></span>${t.legend.intentLaser}</span>
+          <span class="legend-item"><span class="legend-dot legend-dot-gold"></span>${t.legend.friendlyFire}</span>
         </div>
       </section>
 
@@ -203,7 +222,15 @@ export function renderGame(
 
         <div class="side-section">
           <h2>${t.commandsTitle}</h2>
-          <div class="controls">
+          <div class="controls controls-tactical">
+            <button
+              type="button"
+              class="btn btn-undo"
+              data-testid="btn-undo-move"
+              ${undoMoveDisabled ? 'disabled' : ''}
+            >
+              ${t.undoMoveBtn}
+            </button>
             <button
               type="button"
               class="btn btn-primary"
@@ -239,6 +266,11 @@ export function renderGame(
       options.onCellClick({ x, y });
     });
   });
+
+  const undoMoveBtn = container.querySelector<HTMLButtonElement>('[data-testid="btn-undo-move"]');
+  if (undoMoveBtn && options.onUndoMove) {
+    undoMoveBtn.addEventListener('click', options.onUndoMove);
+  }
 
   const endTurnBtn = container.querySelector<HTMLButtonElement>('[data-testid="btn-end-turn"]');
   if (endTurnBtn && options.onEndTurn) {

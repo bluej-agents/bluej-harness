@@ -1,0 +1,30 @@
+{
+  "bluej-guardrails": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node hooks/run-hook.mjs session-start || sh -c \"PATH=/opt/homebrew/bin:/usr/local/bin:\\$HOME/.volta/bin:\\$HOME/.fnm/current/bin:\\$HOME/.asdf/shims:\\$HOME/.mise/shims:\\$PATH; for d in \\$HOME/.nvm/versions/node/*/bin \\$HOME/.fnm/node-versions/*/installation/bin \\$HOME/.local/share/fnm/node-versions/*/installation/bin; do [ -d \\$d ] && PATH=\\$d:\\$PATH; done; export PATH; command -v node >/dev/null && exec node hooks/run-hook.mjs session-start || printf '{}'\"",
+        "timeout": 10
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "run_command|write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node hooks/run-hook.mjs pre-tool-use || sh -c \"PATH=/opt/homebrew/bin:/usr/local/bin:\\$HOME/.volta/bin:\\$HOME/.fnm/current/bin:\\$HOME/.asdf/shims:\\$HOME/.mise/shims:\\$PATH; for d in \\$HOME/.nvm/versions/node/*/bin \\$HOME/.fnm/node-versions/*/installation/bin \\$HOME/.local/share/fnm/node-versions/*/installation/bin; do [ -d \\$d ] && PATH=\\$d:\\$PATH; done; export PATH; command -v node >/dev/null && exec node hooks/run-hook.mjs pre-tool-use || printf '{\\042decision\\042:\\042ask\\042,\\042reason\\042:\\042BlueJ hook runtime (Node.js) not found in PATH; confirm manually.\\042}'\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node hooks/run-hook.mjs stop || sh -c \"PATH=/opt/homebrew/bin:/usr/local/bin:\\$HOME/.volta/bin:\\$HOME/.fnm/current/bin:\\$HOME/.asdf/shims:\\$HOME/.mise/shims:\\$PATH; for d in \\$HOME/.nvm/versions/node/*/bin \\$HOME/.fnm/node-versions/*/installation/bin \\$HOME/.local/share/fnm/node-versions/*/installation/bin; do [ -d \\$d ] && PATH=\\$d:\\$PATH; done; export PATH; command -v node >/dev/null && exec node hooks/run-hook.mjs stop || printf '{}'\"",
+        "timeout": 10
+      }
+    ]
+  }
+}

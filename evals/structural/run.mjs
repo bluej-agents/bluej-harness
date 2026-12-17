@@ -33,6 +33,39 @@ const REQUIRED_CORE_SKILLS = [
   'memory-kit',
 ];
 
+const REQUIRED_CORE_SUBAGENTS = [
+  'bluej-readonly-auditor',
+  'bluej-scoped-implementer',
+];
+
+const BUILTIN_SUBAGENT_NAMES = new Set([
+  'self',
+  'research',
+  'browser',
+  'deepagent',
+  'review-agent',
+  'image-generator',
+]);
+
+const FLAT_HOOK_EVENTS = new Set([
+  'SessionStart',
+  'PreInvocation',
+  'PostInvocation',
+  'Stop',
+]);
+
+const GROUPED_HOOK_EVENTS = new Set([
+  'PreToolUse',
+  'PostToolUse',
+]);
+
+const WRITE_OR_EXEC_TOOLS = new Set([
+  'write_file',
+  'edit_file',
+  'run_command',
+  'manage_task',
+]);
+
 const ALLOWED_PLUGIN_MANIFEST_KEYS = new Set([
   'name',
   'displayName',
@@ -196,6 +229,116 @@ function parseFrontmatter(content) {
 
   const body = lines.slice(endIndex + 1).join('\n').trim();
   return { fields, body };
+}
+
+function parseInlineList(raw) {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('[') || !trimmed.endsWith(']')) return null;
+  const inner = trimmed.slice(1, -1).trim();
+  if (!inner) return [];
+  return inner
+    .split(',')
+    .map((item) => item.trim().replace(/^['"]|['"]$/g, ''))
+    .filter((item) => item.length > 0);
+}
+
+function validateHooksManifest(hooksFilePath, pluginBaseDir, relLabel) {
+  const errors = [];
+  let handlerCount = 0;
+
+  let cfg;
+  try {
+    cfg = JSON.parse(fs.readFileSync(hooksFilePath, 'utf8'));
+  } catch (err) {
+    return { errors: [`${relLabel}: invalid JSON (${err.message}).`], handlerCount: 0 };
+  }
+
+  if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg) || Object.keys(cfg).length === 0) {
+    return { errors: [`${relLabel}: root must be a non-empty JSON object keyed by hook name.`], handlerCount: 0 };
+  }
+
+  const checkHandler = (handler, context) => {
+    handlerCount += 1;
+    if (!handler || typeof handler !== 'object' || Array.isArray(handler)) {
+      errors.push(`${context}: handler must be an object.`);
+      return;
+    }
+    if (handler.type !== undefined && handler.type !== 'command') {
+      errors.push(`${context}: unsupported handler type "${handler.type}" (only "command" is supported).`);
+    }
+    if (typeof handler.command !== 'string' || !handler.command.trim()) {
+      errors.push(`${context}: missing non-empty "command".`);
+      return;
+    }
+    const cmd = handler.command.trim();
+    const scriptMatch = /\bnode\s+(hooks\/[^\s"'|&;]+\.mjs)\b/.exec(cmd);
+    if (!scriptMatch) {
+      errors.push(`${context}: command must invoke a plugin-relative Node.js ESM script under hooks/*.mjs.`);
+    } else {
+      const scriptPath = path.resolve(pluginBaseDir, scriptMatch[1]);
+      if (!fs.existsSync(scriptPath)) {
+        errors.push(`${context}: referenced script "${scriptMatch[1]}" does not exist.`);
+      }
+    }
+
+    const shIdx = cmd.indexOf('|| sh -c "');
+    if (shIdx !== -1) {
+      if (!cmd.endsWith('"')) {
+        errors.push(`${context}: cross-platform sh -c fallback must end with closing double-quote.`);
+      } else {
+        const inner = cmd.slice(shIdx + '|| sh -c "'.length, -1);
+        if (inner.includes('"')) {
+          errors.push(`${context}: nested double-quote inside sh -c "..." breaks Windows cmd.exe parsing (use \\042 in printf).`);
+        }
+        if (inner.includes('%') || inner.includes('!')) {
+          errors.push(`${context}: unescaped "%" or "!" inside sh -c "..." triggers Windows cmd.exe expansion.`);
+        }
+      }
+    }
+  };
+
+  for (const [hookName, spec] of Object.entries(cfg)) {
+    if (!spec || typeof spec !== 'object' || Array.isArray(spec)) {
+      errors.push(`${relLabel}["${hookName}"]: hook config must be an object.`);
+      continue;
+    }
+    for (const [key, val] of Object.entries(spec)) {
+      if (key === 'enabled') {
+        if (typeof val !== 'boolean') {
+          errors.push(`${relLabel}["${hookName}"].enabled must be a boolean.`);
+        }
+        continue;
+      }
+      if (FLAT_HOOK_EVENTS.has(key)) {
+        if (!Array.isArray(val) || val.length === 0) {
+          errors.push(`${relLabel}["${hookName}"].${key} must be a non-empty flat array of handlers.`);
+        } else {
+          val.forEach((h, idx) => checkHandler(h, `${relLabel}["${hookName}"].${key}[${idx}]`));
+        }
+      } else if (GROUPED_HOOK_EVENTS.has(key)) {
+        if (!Array.isArray(val) || val.length === 0) {
+          errors.push(`${relLabel}["${hookName}"].${key} must be a non-empty grouped matcher array.`);
+        } else {
+          val.forEach((group, gIdx) => {
+            const gCtx = `${relLabel}["${hookName}"].${key}[${gIdx}]`;
+            if (!group || typeof group !== 'object' || typeof group.matcher !== 'string') {
+              errors.push(`${gCtx}: missing string "matcher".`);
+            }
+            if (!Array.isArray(group?.hooks) || group.hooks.length === 0) {
+              errors.push(`${gCtx}: missing non-empty "hooks" array.`);
+            } else {
+              group.hooks.forEach((h, hIdx) => checkHandler(h, `${gCtx}.hooks[${hIdx}]`));
+            }
+          });
+        }
+      } else {
+        errors.push(`${relLabel}["${hookName}"]: unknown hook event key "${key}".`);
+      }
+    }
+  }
+
+  return { errors, handlerCount };
 }
 
 function extractRelativeMarkdownLinks(markdown) {
@@ -546,9 +689,143 @@ function runSuite(rootDir) {
     pass('markdown-links', `All ${checkedLinks} relative markdown link(s) across ${pluginMdFiles.length} plugin docs resolve cleanly.`);
   }
 
+  // 5b. Lifecycle Hooks Schema & Cross-Platform Polyglot Safety (plugins/bluej/hooks.json)
+  const pluginHooksPath = path.join(pluginDir, 'hooks.json');
+  if (!fs.existsSync(pluginHooksPath)) {
+    fail('hooks-schema', 'Missing plugins/bluej/hooks.json at plugin root.');
+  } else {
+    const { errors, handlerCount } = validateHooksManifest(
+      pluginHooksPath,
+      pluginDir,
+      'plugins/bluej/hooks.json',
+    );
+    if (errors.length > 0) {
+      fail('hooks-schema', errors.join('\n    '));
+    } else {
+      pass(
+        'hooks-schema',
+        `plugins/bluej/hooks.json valid (${handlerCount} cross-platform handler(s), cmd.exe & sh -c safe).`,
+      );
+    }
+  }
+
+  // 5c. Least-Privilege Subagents Schema (plugins/bluej/agents/*.md)
+  const agentsDir = path.join(pluginDir, 'agents');
+  if (!fs.existsSync(agentsDir)) {
+    fail('subagents-schema', 'Missing plugins/bluej/agents/ directory.');
+  } else {
+    const agentFiles = fs
+      .readdirSync(agentsDir, { withFileTypes: true })
+      .filter((d) => d.isFile() && d.name.endsWith('.md'))
+      .map((d) => d.name)
+      .sort();
+
+    const agentErrors = [];
+    const foundAgentNames = new Set();
+
+    for (const fileName of agentFiles) {
+      const stem = fileName.slice(0, -3);
+      const relAgent = `plugins/bluej/agents/${fileName}`;
+      const raw = fs.readFileSync(path.join(agentsDir, fileName), 'utf8');
+      const parsed = parseFrontmatter(raw);
+      if (parsed.error) {
+        agentErrors.push(`${relAgent}: ${parsed.error}`);
+        continue;
+      }
+
+      const { name, description, subagent, mainAgent, tools } = parsed.fields;
+      if (!name || !KEBAB_CASE_RE.test(name)) {
+        agentErrors.push(`${relAgent}: missing or non-kebab-case "name".`);
+      } else {
+        if (name !== stem) {
+          agentErrors.push(`${relAgent}: frontmatter name "${name}" must match file name "${stem}".`);
+        }
+        if (BUILTIN_SUBAGENT_NAMES.has(name)) {
+          agentErrors.push(`${relAgent}: name "${name}" collides with built-in Antigravity subagent.`);
+        }
+        foundAgentNames.add(name);
+      }
+
+      if (!description || description.length < 20) {
+        agentErrors.push(`${relAgent}: description must be at least 20 chars.`);
+      }
+      if (subagent !== 'true' || mainAgent !== 'false') {
+        agentErrors.push(`${relAgent}: must declare "subagent: true" and "mainAgent: false".`);
+      }
+
+      const toolList = parseInlineList(tools);
+      if (!toolList || toolList.length === 0) {
+        agentErrors.push(`${relAgent}: must declare an explicit non-empty "tools: [...]" allowlist.`);
+      } else if (stem.includes('readonly')) {
+        const forbidden = toolList.filter((t) => WRITE_OR_EXEC_TOOLS.has(t));
+        if (forbidden.length > 0) {
+          agentErrors.push(
+            `${relAgent}: read-only subagent must not grant write/exec tool(s): ${forbidden.join(', ')}.`,
+          );
+        }
+      }
+    }
+
+    const missingAgents = REQUIRED_CORE_SUBAGENTS.filter((a) => !foundAgentNames.has(a));
+    if (missingAgents.length > 0) {
+      agentErrors.push(`Missing required least-privilege subagent(s): ${missingAgents.join(', ')}.`);
+    }
+
+    if (agentErrors.length > 0) {
+      fail('subagents-schema', agentErrors.join('\n    '));
+    } else {
+      pass(
+        'subagents-schema',
+        `Validated ${agentFiles.length} least-privilege subagent(s) with explicit tool allowlists.`,
+      );
+    }
+  }
+
+  // 5d. Enterprise Multi-Tenant Overlay Sample Integrity (when present)
+  const overlayDir = path.join(rootDir, 'examples', 'enterprise-overlay');
+  const overlayFiles = fs.existsSync(overlayDir) ? walkFiles(overlayDir) : [];
+  if (fs.existsSync(overlayDir)) {
+    const overlayErrors = [];
+    const acmeDir = path.join(overlayDir, 'plugins', 'acme-guardrails');
+    const acmeHooks = path.join(acmeDir, 'hooks.json');
+    const acmeManifest = path.join(acmeDir, 'plugin.json');
+    const acmePolicy = path.join(acmeDir, 'policy.json');
+
+    for (const reqFile of [
+      path.join(overlayDir, 'org', '.agents', 'plugins.json'),
+      path.join(overlayDir, 'tenants', 'payments-service', '.agents', 'plugins.json'),
+      path.join(overlayDir, 'tenants', 'marketing-site', '.agents', 'plugins.json'),
+      acmeManifest,
+      acmePolicy,
+      acmeHooks,
+    ]) {
+      if (!fs.existsSync(reqFile)) {
+        overlayErrors.push(`Missing overlay file: ${toPosix(path.relative(rootDir, reqFile))}.`);
+      }
+    }
+
+    if (fs.existsSync(acmeHooks)) {
+      const hookCheck = validateHooksManifest(
+        acmeHooks,
+        acmeDir,
+        'examples/enterprise-overlay/plugins/acme-guardrails/hooks.json',
+      );
+      overlayErrors.push(...hookCheck.errors);
+    }
+
+    if (overlayErrors.length > 0) {
+      fail('enterprise-overlay', overlayErrors.join('\n    '));
+    } else {
+      pass(
+        'enterprise-overlay',
+        'examples/enterprise-overlay/ 3-layer configs, policy.json, and cross-platform hooks.json valid.',
+      );
+    }
+  }
+
   // 6. Cross-Platform Hygiene, Plugin Isolation & English-Only (ADR-007)
   const evalsDir = path.join(rootDir, 'evals');
-  const auditedFiles = [...pluginFiles, ...walkFiles(evalsDir)];
+  const auditedFiles = [...pluginFiles, ...walkFiles(evalsDir), ...overlayFiles];
 
   const forbiddenScripts = [];
   const crlfFiles = [];

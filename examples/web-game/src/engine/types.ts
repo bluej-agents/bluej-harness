@@ -78,8 +78,14 @@ export type EnemyIntent =
       readonly kind: 'wait';
     };
 
+export interface MoveUndoSnapshot {
+  readonly playerPos: GridPos;
+  readonly intents: readonly EnemyIntent[];
+}
+
 export type TurnEvent =
   | { readonly type: 'player_move'; readonly from: GridPos; readonly to: GridPos }
+  | { readonly type: 'player_move_undo'; readonly from: GridPos; readonly to: GridPos }
   | {
       readonly type: 'player_attack';
       readonly targetId: string;
@@ -116,12 +122,18 @@ export type TurnEvent =
   | {
       readonly type: 'enemy_attack';
       readonly enemyId: string;
-      readonly targetType: 'core' | 'player';
+      readonly targetType: 'core' | 'player' | 'enemy';
       readonly targetId: string;
       readonly targetPos: GridPos;
       readonly damage: number;
       readonly remainingHp: number;
       readonly destroyed: boolean;
+      readonly friendlyFire?: boolean;
+    }
+  | {
+      readonly type: 'enemy_attack_miss';
+      readonly enemyId: string;
+      readonly targetPos: GridPos;
     }
   | { readonly type: 'turn_start'; readonly turn: number }
   | { readonly type: 'game_over'; readonly outcome: 'victory' | 'defeat'; readonly reason: string };
@@ -132,6 +144,7 @@ export interface GameState extends BoardState {
   readonly hasMoved: boolean;
   readonly hasAttacked: boolean;
   readonly intents: readonly EnemyIntent[];
+  readonly moveUndoStack?: readonly MoveUndoSnapshot[];
   readonly log: readonly TurnEvent[];
 }
 
@@ -143,7 +156,9 @@ export type ActionErrorCode =
   | 'OUT_OF_BOUNDS'
   | 'TILE_BLOCKED'
   | 'OUT_OF_RANGE'
-  | 'INVALID_TARGET';
+  | 'INVALID_TARGET'
+  | 'NOTHING_TO_UNDO'
+  | 'CANNOT_UNDO_AFTER_ATTACK';
 
 export interface ActionResult {
   readonly ok: boolean;

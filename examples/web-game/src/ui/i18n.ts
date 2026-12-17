@@ -23,6 +23,8 @@ export interface UiMessages {
     readonly reachable: string;
     readonly attackable: string;
     readonly core: string;
+    readonly intentLaser: string;
+    readonly friendlyFire: string;
   };
   readonly telemetryTitle: string;
   readonly stats: {
@@ -34,6 +36,7 @@ export interface UiMessages {
     readonly used: string;
   };
   readonly commandsTitle: string;
+  readonly undoMoveBtn: string;
   readonly endTurnBtn: string;
   readonly restartBtn: string;
   readonly combatLogTitle: string;
@@ -50,7 +53,7 @@ const MESSAGES: Record<Locale, UiMessages> = {
   zh: {
     docTitle: '霓虹协议 — 战术网格',
     brandTitle: '霓虹协议',
-    brandSubtitle: 'v0.2 战术引擎',
+    brandSubtitle: 'v0.3 战术核心',
     seedLabel: '种子',
     turnLabel: '回合',
     phaseLabel: '阶段',
@@ -69,8 +72,10 @@ const MESSAGES: Record<Locale, UiMessages> = {
     },
     legend: {
       reachable: '可达格 / 机甲',
-      attackable: '可攻击 / 病毒',
-      core: '核心节点'
+      attackable: '可推击 / 病毒',
+      core: '核心节点',
+      intentLaser: '敌方锁定激光',
+      friendlyFire: '借刀杀人'
     },
     telemetryTitle: '战况遥测',
     stats: {
@@ -82,6 +87,7 @@ const MESSAGES: Record<Locale, UiMessages> = {
       used: '已用'
     },
     commandsTitle: '战术指令',
+    undoMoveBtn: '撤销移动',
     endTurnBtn: '结束回合',
     restartBtn: '重新开始',
     combatLogTitle: '战斗日志',
@@ -96,7 +102,7 @@ const MESSAGES: Record<Locale, UiMessages> = {
   en: {
     docTitle: 'Neon Protocol — Tactical Grid',
     brandTitle: 'Neon Protocol',
-    brandSubtitle: 'v0.2 Tactical Core',
+    brandSubtitle: 'v0.3 Tactical Core',
     seedLabel: 'SEED',
     turnLabel: 'TURN',
     phaseLabel: 'PHASE',
@@ -115,8 +121,10 @@ const MESSAGES: Record<Locale, UiMessages> = {
     },
     legend: {
       reachable: 'Reachable / Mech',
-      attackable: 'Attackable / Drone',
-      core: 'Core Node'
+      attackable: 'Pushable / Drone',
+      core: 'Core Node',
+      intentLaser: 'Locked Laser',
+      friendlyFire: 'Friendly Fire'
     },
     telemetryTitle: 'Unit Telemetry',
     stats: {
@@ -128,6 +136,7 @@ const MESSAGES: Record<Locale, UiMessages> = {
       used: 'USED'
     },
     commandsTitle: 'Commands',
+    undoMoveBtn: 'Undo Move',
     endTurnBtn: 'End Turn',
     restartBtn: 'Restart',
     combatLogTitle: 'Combat Log',
@@ -150,7 +159,9 @@ const ERROR_MESSAGES: Record<Locale, Record<ActionErrorCode, string>> = {
     OUT_OF_BOUNDS: '目标超出 5×5 棋盘范围',
     TILE_BLOCKED: '目标格被障碍或单位阻挡（TILE_BLOCKED）',
     OUT_OF_RANGE: '目标超出行动/攻击范围',
-    INVALID_TARGET: '无效的攻击目标'
+    INVALID_TARGET: '无效的攻击目标',
+    NOTHING_TO_UNDO: '本回合尚无可撤销的移动',
+    CANNOT_UNDO_AFTER_ATTACK: '发动攻击后无法撤销本回合移动'
   },
   en: {
     GAME_OVER: 'GAME_OVER — Restart to play again',
@@ -160,7 +171,9 @@ const ERROR_MESSAGES: Record<Locale, Record<ActionErrorCode, string>> = {
     OUT_OF_BOUNDS: 'OUT_OF_BOUNDS',
     TILE_BLOCKED: 'TILE_BLOCKED',
     OUT_OF_RANGE: 'OUT_OF_RANGE',
-    INVALID_TARGET: 'INVALID_TARGET'
+    INVALID_TARGET: 'INVALID_TARGET',
+    NOTHING_TO_UNDO: 'NOTHING_TO_UNDO',
+    CANNOT_UNDO_AFTER_ATTACK: 'CANNOT_UNDO_AFTER_ATTACK'
   }
 };
 
@@ -169,12 +182,19 @@ function formatEnemyName(enemyId: string, locale: Locale): string {
   return locale === 'zh' ? `病毒-${num}` : enemyId;
 }
 
-function formatTargetName(targetType: 'core' | 'player', targetId: string, locale: Locale): string {
+function formatTargetName(
+  targetType: 'core' | 'player' | 'enemy',
+  targetId: string,
+  locale: Locale
+): string {
   if (locale === 'en') {
     return targetId;
   }
   if (targetType === 'player') {
     return '机甲';
+  }
+  if (targetType === 'enemy') {
+    return formatEnemyName(targetId, 'zh');
   }
   const num = targetId.replace(/^core-/i, '');
   return `核心-${num}`;
@@ -218,6 +238,11 @@ export function formatTurnEvent(
           text: `Vanguard moved (${event.from.x},${event.from.y}) -> (${event.to.x},${event.to.y})`,
           kind: 'player'
         };
+      case 'player_move_undo':
+        return {
+          text: `Undo Move: Vanguard returned (${event.from.x},${event.from.y}) -> (${event.to.x},${event.to.y})`,
+          kind: 'player'
+        };
       case 'player_attack':
         return {
           text: `Pulse Push hit ${event.targetId} for ${event.damage} DMG${event.destroyed ? ' [DESTROYED]' : ` (${event.remainingHp} HP left)`}`,
@@ -251,9 +276,20 @@ export function formatTurnEvent(
           kind: 'enemy'
         };
       case 'enemy_attack':
+        if (event.friendlyFire || event.targetType === 'enemy') {
+          return {
+            text: `[FRIENDLY FIRE] ${event.enemyId} blasted ${event.targetId} for ${event.damage} DMG${event.destroyed ? ' [DESTROYED]' : ` (${event.remainingHp} HP left)`}`,
+            kind: 'player'
+          };
+        }
         return {
           text: `${event.enemyId} hit ${event.targetId} for ${event.damage} DMG${event.destroyed ? ' [DESTROYED]' : ` (${event.remainingHp} HP left)`}`,
           kind: 'enemy'
+        };
+      case 'enemy_attack_miss':
+        return {
+          text: `${event.enemyId} fired at (${event.targetPos.x},${event.targetPos.y}) [MISSED]`,
+          kind: 'system'
         };
       case 'game_over':
         return {
@@ -269,6 +305,11 @@ export function formatTurnEvent(
     case 'player_move':
       return {
         text: `机甲移动 (${event.from.x},${event.from.y}) -> (${event.to.x},${event.to.y})`,
+        kind: 'player'
+      };
+    case 'player_move_undo':
+      return {
+        text: `撤销移动：机甲退回 (${event.from.x},${event.from.y}) -> (${event.to.x},${event.to.y})`,
         kind: 'player'
       };
     case 'player_attack':
@@ -306,9 +347,20 @@ export function formatTurnEvent(
         kind: 'enemy'
       };
     case 'enemy_attack':
+      if (event.friendlyFire || event.targetType === 'enemy') {
+        return {
+          text: `[借刀杀人] ${formatEnemyName(event.enemyId, 'zh')} 误击 ${formatEnemyName(event.targetId, 'zh')}，造成 ${event.damage} 点伤害${event.destroyed ? ' [已清除]' : `（剩余 ${event.remainingHp} 血）`}`,
+          kind: 'player'
+        };
+      }
       return {
         text: `${formatEnemyName(event.enemyId, 'zh')} 攻击 ${formatTargetName(event.targetType, event.targetId, 'zh')}，造成 ${event.damage} 点伤害${event.destroyed ? ' [已损毁]' : `（剩余 ${event.remainingHp} 血）`}`,
         kind: 'enemy'
+      };
+    case 'enemy_attack_miss':
+      return {
+        text: `${formatEnemyName(event.enemyId, 'zh')} 攻击空位 (${event.targetPos.x},${event.targetPos.y}) [落空]`,
+        kind: 'system'
       };
     case 'game_over':
       return {

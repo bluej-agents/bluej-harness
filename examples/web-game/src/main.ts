@@ -7,6 +7,7 @@ import {
   parseSeed,
   posEquals,
   restartGame,
+  undoMove,
   type ActionErrorCode,
   type GameState,
   type GridPos
@@ -53,6 +54,7 @@ if (app) {
       locale,
       feedbackError,
       onCellClick: handleCellClick,
+      onUndoMove: handleUndoMove,
       onEndTurn: handleEndTurn,
       onRestart: handleRestart,
       onToggleLocale: handleToggleLocale
@@ -74,6 +76,17 @@ if (app) {
       feedbackError = result.error;
     }
 
+    rerender();
+  };
+
+  const handleUndoMove = () => {
+    const result = undoMove(state);
+    if (result.ok) {
+      state = result.state;
+      feedbackError = undefined;
+    } else {
+      feedbackError = result.error;
+    }
     rerender();
   };
 
