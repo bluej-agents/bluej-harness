@@ -1,0 +1,6 @@
+{
+  "name": "acme-guardrails",
+  "displayName": "Acme Enterprise Guardrails Overlay",
+  "version": "0.1.0",
+  "description": "Reference Layer-2 enterprise policy overlay plugin demonstrating multi-tenant boundary locks and non-overridable PreToolUse gates on top of BlueJ Core without forking."
+}

@@ -1,0 +1,16 @@
+{
+  "acme-org-policy": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node hooks/policy-gate.mjs || sh -c \"PATH=/opt/homebrew/bin:/usr/local/bin:\\$HOME/.volta/bin:\\$HOME/.fnm/current/bin:\\$HOME/.asdf/shims:\\$HOME/.mise/shims:\\$PATH; for d in \\$HOME/.nvm/versions/node/*/bin \\$HOME/.fnm/node-versions/*/installation/bin \\$HOME/.local/share/fnm/node-versions/*/installation/bin; do [ -d \\$d ] && PATH=\\$d:\\$PATH; done; export PATH; command -v node >/dev/null && exec node hooks/policy-gate.mjs || printf '{\\042decision\\042:\\042deny\\042,\\042reason\\042:\\042Acme Org Policy fail-closed: Node.js runtime not found in PATH.\\042}'\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "orgName": "acme-corp",
+  "version": "1.0.0",
+  "protectedPathGlobs": [
+    ".agents/plugins.json",
+    "infra/prod/**",
+    "secrets/**",
+    ".env",
+    ".env.*"
+  ],
+  "allowedEnvTemplates": [
+    ".env.example",
+    ".env.sample",
+    ".env.template"
+  ],
+  "tenants": {
+    "default": {
+      "tier": "restricted",
+      "allowSandboxBypass": false,
+      "denyNetworkCommands": true,
+      "forceAskCommands": [
+        "prisma\\s+migrate\\s+deploy",
+        "alembic\\s+upgrade"
+      ]
+    },
+    "payments-service": {
+      "tier": "high-security",
+      "allowSandboxBypass": false,
+      "denyNetworkCommands": true,
+      "forceAskCommands": [
+        "prisma\\s+migrate\\s+deploy",
+        "alembic\\s+upgrade"
+      ]
+    },
+    "marketing-site": {
+      "tier": "standard",
+      "allowSandboxBypass": true,
+      "denyNetworkCommands": false,
+      "forceAskCommands": []
+    }
+  }
+}
