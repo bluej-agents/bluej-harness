@@ -35,6 +35,8 @@ const REQUIRED_CORE_SKILLS = [
 
 const REQUIRED_CORE_SUBAGENTS = [
   'bluej-readonly-auditor',
+  'bluej-diff-reviewer',
+  'bluej-playtester',
   'bluej-scoped-implementer',
 ];
 
@@ -64,6 +66,11 @@ const WRITE_OR_EXEC_TOOLS = new Set([
   'edit_file',
   'run_command',
   'manage_task',
+]);
+
+const FILE_MUTATION_TOOLS = new Set([
+  'write_file',
+  'edit_file',
 ]);
 
 const ALLOWED_PLUGIN_MANIFEST_KEYS = new Set([
@@ -579,6 +586,13 @@ function runSuite(rootDir) {
       pass('memory-kit-assets', `All ${requiredMemoryKitAssets.length} memory-kit templates and scripts present.`);
     }
 
+    const browserCdpScript = path.join(skillsDir, 'browser-verify', 'scripts', 'cdp-smoke.mjs');
+    if (!fs.existsSync(browserCdpScript)) {
+      fail('browser-verify-assets', 'Missing plugins/bluej/skills/browser-verify/scripts/cdp-smoke.mjs.');
+    } else {
+      pass('browser-verify-assets', 'Dual-channel browser-verify zero-dependency CDP fallback script present.');
+    }
+
     const seenNames = new Set();
     const skillErrors = [];
 
@@ -756,11 +770,18 @@ function runSuite(rootDir) {
       const toolList = parseInlineList(tools);
       if (!toolList || toolList.length === 0) {
         agentErrors.push(`${relAgent}: must declare an explicit non-empty "tools: [...]" allowlist.`);
-      } else if (stem.includes('readonly')) {
+      } else if (stem.includes('readonly') || stem.includes('reviewer')) {
         const forbidden = toolList.filter((t) => WRITE_OR_EXEC_TOOLS.has(t));
         if (forbidden.length > 0) {
           agentErrors.push(
-            `${relAgent}: read-only subagent must not grant write/exec tool(s): ${forbidden.join(', ')}.`,
+            `${relAgent}: read-only/reviewer subagent must not grant write/exec tool(s): ${forbidden.join(', ')}.`,
+          );
+        }
+      } else if (stem.includes('playtester')) {
+        const forbidden = toolList.filter((t) => FILE_MUTATION_TOOLS.has(t));
+        if (forbidden.length > 0) {
+          agentErrors.push(
+            `${relAgent}: playtester subagent must not grant source-mutation tool(s): ${forbidden.join(', ')}.`,
           );
         }
       }

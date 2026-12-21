@@ -1,14 +1,27 @@
-import type { ActionErrorCode, GamePhase, TurnEvent } from '../engine/index.ts';
+import type {
+  ActionErrorCode,
+  EnemyKind,
+  GamePhase,
+  TurnEvent,
+  UpgradeId
+} from '../engine/index.ts';
 
 export type Locale = 'zh' | 'en';
 
 export const DEFAULT_LOCALE: Locale = 'zh';
+
+export interface UpgradeCopy {
+  readonly title: string;
+  readonly tag: string;
+  readonly description: string;
+}
 
 export interface UiMessages {
   readonly docTitle: string;
   readonly brandTitle: string;
   readonly brandSubtitle: string;
   readonly seedLabel: string;
+  readonly waveLabel: string;
   readonly turnLabel: string;
   readonly phaseLabel: string;
   readonly phases: Record<GamePhase, string>;
@@ -32,14 +45,43 @@ export interface UiMessages {
     readonly coresAlive: string;
     readonly move: string;
     readonly pulseStrike: string;
+    readonly shield: string;
     readonly ready: string;
     readonly used: string;
+  };
+  readonly skills: {
+    readonly pulsePush: string;
+    readonly phaseSwap: string;
+    readonly activeSkillTitle: string;
   };
   readonly commandsTitle: string;
   readonly undoMoveBtn: string;
   readonly endTurnBtn: string;
   readonly restartBtn: string;
   readonly combatLogTitle: string;
+  readonly installedUpgradesTitle: string;
+  readonly noUpgradesYet: string;
+  readonly upgradeModal: {
+    readonly title: string;
+    readonly subtitle: string;
+    readonly selectBtn: string;
+  };
+  readonly summaryModal: {
+    readonly victoryTitle: string;
+    readonly defeatTitle: string;
+    readonly scoreLabel: string;
+    readonly rankLabel: string;
+    readonly killsLabel: string;
+    readonly pitKillsLabel: string;
+    readonly baitKillsLabel: string;
+    readonly flawlessLabel: string;
+    readonly playAgainBtn: string;
+  };
+  readonly audio: {
+    readonly on: string;
+    readonly off: string;
+    readonly ariaLabel: string;
+  };
   readonly banners: {
     readonly victory: string;
     readonly defeat: string;
@@ -51,15 +93,17 @@ export interface UiMessages {
 
 const MESSAGES: Record<Locale, UiMessages> = {
   zh: {
-    docTitle: '霓虹协议 — 战术网格',
+    docTitle: '霓虹协议 — 5 波次战术肉鸽',
     brandTitle: '霓虹协议',
-    brandSubtitle: 'v0.3 战术核心',
+    brandSubtitle: 'v1.0 肉鸽协议',
     seedLabel: '种子',
+    waveLabel: '波次',
     turnLabel: '回合',
     phaseLabel: '阶段',
     phases: {
       player_turn: '玩家回合',
       enemy_turn: '敌方回合',
+      upgrade_select: '协议升级',
       victory: '胜利',
       defeat: '败北'
     },
@@ -72,7 +116,7 @@ const MESSAGES: Record<Locale, UiMessages> = {
     },
     legend: {
       reachable: '可达格 / 机甲',
-      attackable: '可推击 / 病毒',
+      attackable: '可作用目标',
       core: '核心节点',
       intentLaser: '敌方锁定激光',
       friendlyFire: '借刀杀人'
@@ -82,17 +126,46 @@ const MESSAGES: Record<Locale, UiMessages> = {
       mechHp: '机甲生命',
       coresAlive: '存活核心',
       move: '本回合移动',
-      pulseStrike: '脉冲打击',
+      pulseStrike: '协议技能',
+      shield: '护盾',
       ready: '就绪',
       used: '已用'
+    },
+    skills: {
+      pulsePush: '脉冲推击',
+      phaseSwap: '瞬移换位 (≤3)',
+      activeSkillTitle: '当前协议'
     },
     commandsTitle: '战术指令',
     undoMoveBtn: '撤销移动',
     endTurnBtn: '结束回合',
     restartBtn: '重新开始',
     combatLogTitle: '战斗日志',
+    installedUpgradesTitle: '已装载协议',
+    noUpgradesYet: '尚未安装升级协议',
+    upgradeModal: {
+      title: '波次清除 — 选择 1 项协议升级',
+      subtitle: '强化你的机甲构筑以迎战下一波入侵病毒',
+      selectBtn: '装载协议'
+    },
+    summaryModal: {
+      victoryTitle: '协议守护成功 — 5 波全清！',
+      defeatTitle: '防御协议被击穿',
+      scoreLabel: '战术总分',
+      rankLabel: '评级',
+      killsLabel: '总清除',
+      pitKillsLabel: '深渊秒杀',
+      baitKillsLabel: '借刀杀人',
+      flawlessLabel: '无伤波次',
+      playAgainBtn: '再战一局'
+    },
+    audio: {
+      on: '音效开',
+      off: '静音',
+      ariaLabel: '切换合成音效静音状态'
+    },
     banners: {
-      victory: '胜利 — 所有入侵病毒已被清除！',
+      victory: '胜利 — 全部 5 波入侵病毒已被清除！',
       defeat: '败北 — 防御协议已被击穿。',
       blockedPrefix: '操作受阻：'
     },
@@ -100,15 +173,17 @@ const MESSAGES: Record<Locale, UiMessages> = {
     cellAria: (x, y) => `网格 ${x},${y}`
   },
   en: {
-    docTitle: 'Neon Protocol — Tactical Grid',
+    docTitle: 'Neon Protocol — 5-Wave Tactical Roguelike',
     brandTitle: 'Neon Protocol',
-    brandSubtitle: 'v0.3 Tactical Core',
+    brandSubtitle: 'v1.0 Roguelike Protocol',
     seedLabel: 'SEED',
+    waveLabel: 'WAVE',
     turnLabel: 'TURN',
     phaseLabel: 'PHASE',
     phases: {
       player_turn: 'PLAYER TURN',
       enemy_turn: 'ENEMY TURN',
+      upgrade_select: 'UPGRADE',
       victory: 'VICTORY',
       defeat: 'DEFEAT'
     },
@@ -121,7 +196,7 @@ const MESSAGES: Record<Locale, UiMessages> = {
     },
     legend: {
       reachable: 'Reachable / Mech',
-      attackable: 'Pushable / Drone',
+      attackable: 'Valid Target',
       core: 'Core Node',
       intentLaser: 'Locked Laser',
       friendlyFire: 'Friendly Fire'
@@ -131,17 +206,46 @@ const MESSAGES: Record<Locale, UiMessages> = {
       mechHp: 'MECH HP',
       coresAlive: 'CORES ALIVE',
       move: 'MOVE',
-      pulseStrike: 'PULSE STRIKE',
+      pulseStrike: 'PROTOCOL',
+      shield: 'SHIELD',
       ready: 'READY',
       used: 'USED'
+    },
+    skills: {
+      pulsePush: 'Pulse Push',
+      phaseSwap: 'Phase Swap (<=3)',
+      activeSkillTitle: 'Active Protocol'
     },
     commandsTitle: 'Commands',
     undoMoveBtn: 'Undo Move',
     endTurnBtn: 'End Turn',
     restartBtn: 'Restart',
     combatLogTitle: 'Combat Log',
+    installedUpgradesTitle: 'Installed Modules',
+    noUpgradesYet: 'No modules installed yet',
+    upgradeModal: {
+      title: 'Wave Cleared — Choose 1 Protocol Upgrade',
+      subtitle: 'Upgrade your Vanguard mech before the next invading wave deploys',
+      selectBtn: 'Install Module'
+    },
+    summaryModal: {
+      victoryTitle: 'PROTOCOL SECURED — ALL 5 WAVES CLEARED',
+      defeatTitle: 'DEFENSE PROTOCOL BREACHED',
+      scoreLabel: 'TACTICAL SCORE',
+      rankLabel: 'RANK',
+      killsLabel: 'KILLS',
+      pitKillsLabel: 'PIT KILLS',
+      baitKillsLabel: 'FRIENDLY FIRE',
+      flawlessLabel: 'FLAWLESS WAVES',
+      playAgainBtn: 'Deploy Again'
+    },
+    audio: {
+      on: 'SFX ON',
+      off: 'MUTED',
+      ariaLabel: 'Toggle synthesized audio mute'
+    },
     banners: {
-      victory: 'VICTORY — All invading Drones neutralized.',
+      victory: 'VICTORY — All 5 invading waves neutralized.',
       defeat: 'DEFEAT — Defense protocol breached.',
       blockedPrefix: 'Action blocked: '
     },
@@ -150,18 +254,88 @@ const MESSAGES: Record<Locale, UiMessages> = {
   }
 };
 
+const UPGRADE_COPY: Record<Locale, Record<UpgradeId, UpgradeCopy>> = {
+  zh: {
+    kinetic_boost: {
+      title: '推击增幅',
+      tag: '击退 +1',
+      description: '脉冲推击击退距离增至 2 格，沿途逐格判定深渊秒杀或撞墙碰撞。'
+    },
+    arc_chain: {
+      title: '连锁电弧',
+      tag: '电弧跳跃',
+      description: '脉冲打击命中后，电弧自动跳跃至相邻 1 名病毒并追加 1 点伤害。'
+    },
+    phase_swap: {
+      title: '瞬移换位',
+      tag: '主动技能',
+      description: '解锁技能切换：与距离 ≤ 3 格的任意病毒互换坐标，轻松借刀杀人。'
+    },
+    aegis_shield: {
+      title: '护盾矩阵',
+      tag: '护盾 +1',
+      description: '机甲获得 1 层波次刷新护盾（抵消 1 次任意攻击）并回复 1 HP。'
+    },
+    core_patch: {
+      title: '核心修复',
+      tag: '紧急维修',
+      description: '所有存活核心节点回复 +1 HP，同时机甲回复 +1 HP。'
+    },
+    overclock_thrusters: {
+      title: '过载推进',
+      tag: '机动 & 撞击',
+      description: '机甲移动力 +1（上限 3），所有推击碰撞伤害额外 +1。'
+    }
+  },
+  en: {
+    kinetic_boost: {
+      title: 'Kinetic Overdrive',
+      tag: 'PUSH +1',
+      description: 'Increases Pulse Push distance to 2 tiles, checking pits and collisions step-by-step.'
+    },
+    arc_chain: {
+      title: 'Arc Chain',
+      tag: 'LIGHTNING',
+      description: 'Pulse Push jumps 1 bonus arc damage to an orthogonally adjacent living enemy.'
+    },
+    phase_swap: {
+      title: 'Phase Swap',
+      tag: 'ACTIVE SKILL',
+      description: 'Unlocks skill switcher: swap positions with any enemy within distance 3 to set up bait.'
+    },
+    aegis_shield: {
+      title: 'Aegis Shield',
+      tag: 'SHIELD +1',
+      description: 'Grants +1 wave-refreshing Shield (absorbs 1 incoming hit) and restores +1 Mech HP.'
+    },
+    core_patch: {
+      title: 'Core Patch',
+      tag: 'REPAIR',
+      description: 'Restores +1 HP to every living Core Node and +1 HP to your Vanguard Mech.'
+    },
+    overclock_thrusters: {
+      title: 'Overclock Drive',
+      tag: 'MOVE & CRUSH',
+      description: 'Increases Mech move range by +1 (max 3) and adds +1 bonus collision damage.'
+    }
+  }
+};
+
 const ERROR_MESSAGES: Record<Locale, Record<ActionErrorCode, string>> = {
   zh: {
     GAME_OVER: '本局已结束，请点击“重新开始”',
     NOT_PLAYER_TURN: '当前不是玩家回合',
     ALREADY_MOVED: '本回合已经移动过了',
-    ALREADY_ATTACKED: '本回合已经发动过攻击',
+    ALREADY_ATTACKED: '本回合已经发动过技能',
     OUT_OF_BOUNDS: '目标超出 5×5 棋盘范围',
     TILE_BLOCKED: '目标格被障碍或单位阻挡（TILE_BLOCKED）',
-    OUT_OF_RANGE: '目标超出行动/攻击范围',
-    INVALID_TARGET: '无效的攻击目标',
+    OUT_OF_RANGE: '目标超出行动/技能范围',
+    INVALID_TARGET: '无效的目标单位',
     NOTHING_TO_UNDO: '本回合尚无可撤销的移动',
-    CANNOT_UNDO_AFTER_ATTACK: '发动攻击后无法撤销本回合移动'
+    CANNOT_UNDO_AFTER_ATTACK: '发动技能后无法撤销本回合移动',
+    UPGRADE_PENDING: '请先选择 1 项协议升级再继续下一波',
+    INVALID_UPGRADE: '无效的协议升级选项',
+    SKILL_LOCKED: '尚未解锁瞬移换位协议'
   },
   en: {
     GAME_OVER: 'GAME_OVER — Restart to play again',
@@ -173,13 +347,30 @@ const ERROR_MESSAGES: Record<Locale, Record<ActionErrorCode, string>> = {
     OUT_OF_RANGE: 'OUT_OF_RANGE',
     INVALID_TARGET: 'INVALID_TARGET',
     NOTHING_TO_UNDO: 'NOTHING_TO_UNDO',
-    CANNOT_UNDO_AFTER_ATTACK: 'CANNOT_UNDO_AFTER_ATTACK'
+    CANNOT_UNDO_AFTER_ATTACK: 'CANNOT_UNDO_AFTER_ATTACK',
+    UPGRADE_PENDING: 'UPGRADE_PENDING — Select a protocol upgrade first',
+    INVALID_UPGRADE: 'INVALID_UPGRADE',
+    SKILL_LOCKED: 'SKILL_LOCKED'
   }
 };
 
+export function getUpgradeCopy(id: UpgradeId, locale: Locale): UpgradeCopy {
+  return UPGRADE_COPY[locale][id];
+}
+
 function formatEnemyName(enemyId: string, locale: Locale): string {
-  const num = enemyId.replace(/^drone-/i, '');
-  return locale === 'zh' ? `病毒-${num}` : enemyId;
+  if (locale === 'en') return enemyId;
+  if (enemyId.includes('boss')) return '主脑-BOSS';
+  if (enemyId.includes('sniper')) {
+    const num = enemyId.split('-').pop() ?? '1';
+    return `狙击-${num}`;
+  }
+  if (enemyId.includes('brute')) {
+    const num = enemyId.split('-').pop() ?? '1';
+    return `重装-${num}`;
+  }
+  const num = enemyId.split('-').pop() ?? '1';
+  return `病毒-${num}`;
 }
 
 function formatTargetName(
@@ -200,8 +391,15 @@ function formatTargetName(
   return `核心-${num}`;
 }
 
-export function formatEnemyBadge(enemyId: string, locale: Locale): string {
-  const num = enemyId.replace(/^drone-/i, '');
+export function formatEnemyBadge(
+  enemyId: string,
+  locale: Locale,
+  kind: EnemyKind = 'drone'
+): string {
+  const num = enemyId.split('-').pop() ?? '1';
+  if (kind === 'boss') return locale === 'zh' ? '主脑' : 'BOSS';
+  if (kind === 'sniper') return locale === 'zh' ? `狙击-${num}` : `SNIP-${num}`;
+  if (kind === 'brute') return locale === 'zh' ? `重装-${num}` : `BRUT-${num}`;
   return `${MESSAGES[locale].entities.enemyPrefix}${num}`;
 }
 
@@ -264,12 +462,29 @@ export function formatTurnEvent(
             ? 'Firewall'
             : event.bumpedType === 'edge'
               ? 'Grid Edge'
-              : event.bumpedId ?? event.bumpedType;
+              : event.bumpedType === 'pit_guard'
+                ? 'Data Pit Guard'
+                : event.bumpedId ?? event.bumpedType;
         return {
           text: `${event.enemyId} slammed into ${bumpedLabel} for +${event.damage} collision DMG${event.enemyDestroyed ? ' [DESTROYED]' : ` (${event.enemyRemainingHp} HP left)`}`,
           kind: 'player'
         };
       }
+      case 'arc_chain_damage':
+        return {
+          text: `[ARC CHAIN] Jumped to ${event.targetId} for ${event.damage} DMG${event.destroyed ? ' [DESTROYED]' : ` (${event.remainingHp} HP left)`}`,
+          kind: 'player'
+        };
+      case 'phase_swap_resolved':
+        return {
+          text: `[PHASE SWAP] Swapped with ${event.enemyId} (${event.playerFrom.x},${event.playerFrom.y}) <-> (${event.enemyFrom.x},${event.enemyFrom.y})`,
+          kind: 'player'
+        };
+      case 'shield_absorbed':
+        return {
+          text: `[AEGIS SHIELD] Absorbed strike from ${event.enemyId} (${event.remainingShield} shield left)`,
+          kind: 'player'
+        };
       case 'enemy_move':
         return {
           text: `${event.enemyId} advanced (${event.from.x},${event.from.y}) -> (${event.to.x},${event.to.y})`,
@@ -289,6 +504,16 @@ export function formatTurnEvent(
       case 'enemy_attack_miss':
         return {
           text: `${event.enemyId} fired at (${event.targetPos.x},${event.targetPos.y}) [MISSED]`,
+          kind: 'system'
+        };
+      case 'wave_cleared':
+        return {
+          text: `=== Wave ${event.wave} Cleared${event.flawless ? ' [FLAWLESS]' : ''} ===`,
+          kind: 'system'
+        };
+      case 'upgrade_selected':
+        return {
+          text: `Installed [${getUpgradeCopy(event.upgradeId, 'en').title}] -> Wave ${event.nextWave}`,
           kind: 'system'
         };
       case 'game_over':
@@ -333,14 +558,31 @@ export function formatTurnEvent(
           ? '防火墙'
           : event.bumpedType === 'edge'
             ? '边界壁'
-            : event.bumpedType === 'core'
-              ? formatTargetName('core', event.bumpedId ?? 'core-1', 'zh')
-              : formatEnemyName(event.bumpedId ?? 'drone-1', 'zh');
+            : event.bumpedType === 'pit_guard'
+              ? '深渊过载护盾'
+              : event.bumpedType === 'core'
+                ? formatTargetName('core', event.bumpedId ?? 'core-1', 'zh')
+                : formatEnemyName(event.bumpedId ?? 'drone-1', 'zh');
       return {
         text: `${formatEnemyName(event.enemyId, 'zh')} 撞击 ${bumpedLabel}，额外承受 ${event.damage} 点碰撞伤害${event.enemyDestroyed ? ' [已清除]' : `（剩余 ${event.enemyRemainingHp} 血）`}`,
         kind: 'player'
       };
     }
+    case 'arc_chain_damage':
+      return {
+        text: `[连锁电弧] 跳跃命中 ${formatEnemyName(event.targetId, 'zh')}，造成 ${event.damage} 点伤害${event.destroyed ? ' [已清除]' : `（剩余 ${event.remainingHp} 血）`}`,
+        kind: 'player'
+      };
+    case 'phase_swap_resolved':
+      return {
+        text: `[瞬移换位] 与 ${formatEnemyName(event.enemyId, 'zh')} 互换坐标 (${event.playerFrom.x},${event.playerFrom.y}) <-> (${event.enemyFrom.x},${event.enemyFrom.y})`,
+        kind: 'player'
+      };
+    case 'shield_absorbed':
+      return {
+        text: `[护盾矩阵] 抵消来自 ${formatEnemyName(event.enemyId, 'zh')} 的伤害（剩余护盾 ${event.remainingShield}）`,
+        kind: 'player'
+      };
     case 'enemy_move':
       return {
         text: `${formatEnemyName(event.enemyId, 'zh')} 推进 (${event.from.x},${event.from.y}) -> (${event.to.x},${event.to.y})`,
@@ -362,11 +604,21 @@ export function formatTurnEvent(
         text: `${formatEnemyName(event.enemyId, 'zh')} 攻击空位 (${event.targetPos.x},${event.targetPos.y}) [落空]`,
         kind: 'system'
       };
+    case 'wave_cleared':
+      return {
+        text: `=== 第 ${event.wave} 波次清除${event.flawless ? ' [无伤]' : ''} ===`,
+        kind: 'system'
+      };
+    case 'upgrade_selected':
+      return {
+        text: `已装载 [${getUpgradeCopy(event.upgradeId, 'zh').title}] → 进入第 ${event.nextWave} 波`,
+        kind: 'system'
+      };
     case 'game_over':
       return {
         text:
           event.outcome === 'victory'
-            ? '胜利：所有入侵病毒已被清除！'
+            ? '胜利：全部入侵波次已被清除！'
             : event.reason.includes('Core')
               ? '败北：所有核心节点已损毁。'
               : '败北：机甲已被摧毁。',

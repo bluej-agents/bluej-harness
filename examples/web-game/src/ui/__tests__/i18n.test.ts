@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import type { ActionErrorCode, TurnEvent } from '../../engine/index.ts';
+import {
+  ALL_UPGRADE_IDS,
+  type ActionErrorCode,
+  type TurnEvent
+} from '../../engine/index.ts';
 import {
   DEFAULT_LOCALE,
   formatActionError,
+  formatEnemyBadge,
   formatTurnEvent,
   getMessages,
+  getUpgradeCopy,
   parseLocale,
   type Locale
 } from '../i18n.ts';
@@ -19,7 +25,10 @@ const ALL_ERROR_CODES: readonly ActionErrorCode[] = [
   'OUT_OF_RANGE',
   'INVALID_TARGET',
   'NOTHING_TO_UNDO',
-  'CANNOT_UNDO_AFTER_ATTACK'
+  'CANNOT_UNDO_AFTER_ATTACK',
+  'UPGRADE_PENDING',
+  'INVALID_UPGRADE',
+  'SKILL_LOCKED'
 ];
 
 const SAMPLE_EVENTS: readonly TurnEvent[] = [
@@ -123,14 +132,27 @@ describe('UI i18n — Bilingual zh/en Support', () => {
 
     expect(zh.brandTitle).toContain('霓虹协议');
     expect(en.brandTitle).toBe('Neon Protocol');
-    expect(zh.brandSubtitle).toContain('v0.3');
-    expect(en.brandSubtitle).toContain('v0.3');
+    expect(zh.brandSubtitle).toContain('v1.0');
+    expect(en.brandSubtitle).toContain('v1.0');
     expect(zh.undoMoveBtn).not.toBe(en.undoMoveBtn);
     expect(zh.endTurnBtn).not.toBe(en.endTurnBtn);
     expect(zh.restartBtn).not.toBe(en.restartBtn);
     expect(zh.entities.player).not.toBe(en.entities.player);
     expect(zh.cellAria(1, 2)).toContain('1,2');
     expect(en.cellAria(1, 2)).toContain('1,2');
+
+    for (const id of ALL_UPGRADE_IDS) {
+      const zhCard = getUpgradeCopy(id, 'zh');
+      const enCard = getUpgradeCopy(id, 'en');
+      expect(zhCard.title.length).toBeGreaterThan(0);
+      expect(enCard.title.length).toBeGreaterThan(0);
+      expect(zhCard.description.length).toBeGreaterThan(0);
+      expect(enCard.description.length).toBeGreaterThan(0);
+      expect(zhCard.title).not.toBe(enCard.title);
+    }
+
+    expect(formatEnemyBadge('w5-boss-1', 'zh', 'boss')).toContain('主脑');
+    expect(formatEnemyBadge('w2-sniper-1', 'en', 'sniper')).toContain('SNIP');
   });
 
   it('formats every ActionErrorCode cleanly in both zh and en', () => {

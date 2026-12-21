@@ -1,0 +1,182 @@
+[
+  {
+    "id": "router-01",
+    "canonical": true,
+    "prompt": "We are starting a brand new feature milestone and I am unsure which workflow lifecycle phase to start from.",
+    "expected": "bluej-router"
+  },
+  {
+    "id": "router-02",
+    "canonical": true,
+    "prompt": "Pick the right BlueJ workflow phase before jumping straight into code for this complex UI build.",
+    "expected": "bluej-router"
+  },
+  {
+    "id": "router-03",
+    "canonical": false,
+    "prompt": "New project milestone ahead — help route this complex bug fix to the right lifecycle stage.",
+    "expected": "bluej-router"
+  },
+  {
+    "id": "router-04",
+    "canonical": false,
+    "prompt": "Where should I start in the BlueJ engineering workflow for a multi-module UI feature?",
+    "expected": "bluej-router"
+  },
+  {
+    "id": "spec-01",
+    "canonical": true,
+    "prompt": "Draft a lean executable specification with state rules, edge cases, and acceptance criteria before writing code.",
+    "expected": "spec-forge"
+  },
+  {
+    "id": "spec-02",
+    "canonical": true,
+    "prompt": "We have unclear scope for a new authentication subsystem and need requirements and invariants locked down first.",
+    "expected": "spec-forge"
+  },
+  {
+    "id": "spec-03",
+    "canonical": false,
+    "prompt": "Requirements and non-goals for this new subsystem are not locked down yet; define data contracts and failure modes.",
+    "expected": "spec-forge"
+  },
+  {
+    "id": "spec-04",
+    "canonical": false,
+    "prompt": "Create a testable specification document covering boundary conditions before any implementation starts.",
+    "expected": "spec-forge"
+  },
+  {
+    "id": "spec-05",
+    "canonical": false,
+    "prompt": "Clarify product requirements and write binary acceptance criteria for the upcoming notification subsystem.",
+    "expected": "spec-forge"
+  },
+  {
+    "id": "slice-01",
+    "canonical": true,
+    "prompt": "Break our agreed specification into small independently testable vertical slices with file ownership and test matrices.",
+    "expected": "slice-planner"
+  },
+  {
+    "id": "slice-02",
+    "canonical": true,
+    "prompt": "The spec is approved and aligned — decompose it into ordered vertical slices before writing implementation code.",
+    "expected": "slice-planner"
+  },
+  {
+    "id": "slice-03",
+    "canonical": false,
+    "prompt": "Spec exists after spec-forge; plan incremental vertical slices with owned files and verification commands.",
+    "expected": "slice-planner"
+  },
+  {
+    "id": "slice-04",
+    "canonical": false,
+    "prompt": "Decompose this large approved specification into thin rollback-friendly vertical slices and test matrices.",
+    "expected": "slice-planner"
+  },
+  {
+    "id": "tdd-01",
+    "canonical": true,
+    "prompt": "Implement the active vertical slice using strict Red-Green-Refactor TDD and boundary hardening.",
+    "expected": "tdd-builder"
+  },
+  {
+    "id": "tdd-02",
+    "canonical": true,
+    "prompt": "Write failing unit tests first and implement this pure logic engine bug fix with fresh command verification.",
+    "expected": "tdd-builder"
+  },
+  {
+    "id": "tdd-03",
+    "canonical": false,
+    "prompt": "Active slice is ready to implement: modify application code and scripts with red-green-refactor tests.",
+    "expected": "tdd-builder"
+  },
+  {
+    "id": "tdd-04",
+    "canonical": false,
+    "prompt": "Fix this reproduced bug in the state machine using strict TDD without skipping edge-case verification.",
+    "expected": "tdd-builder"
+  },
+  {
+    "id": "tdd-05",
+    "canonical": false,
+    "prompt": "Implement the scoring helper script via Red-Green-Refactor and verify with real test output.",
+    "expected": "tdd-builder"
+  },
+  {
+    "id": "browser-01",
+    "canonical": true,
+    "prompt": "Run end-to-end browser verification on the running web UI to check console errors, clicks, and visual screenshots.",
+    "expected": "browser-verify"
+  },
+  {
+    "id": "browser-02",
+    "canonical": true,
+    "prompt": "The frontend responsive layout is built; verify interactive page flows with Chrome DevTools MCP or Node CDP fallback.",
+    "expected": "browser-verify"
+  },
+  {
+    "id": "browser-03",
+    "canonical": false,
+    "prompt": "Verify the live web app in a real browser after modifying the UI — do not rely on curl or unit tests alone.",
+    "expected": "browser-verify"
+  },
+  {
+    "id": "browser-04",
+    "canonical": false,
+    "prompt": "Run dual-channel visual UI acceptance and inspect screenshots for mobile overflow and console errors.",
+    "expected": "browser-verify"
+  },
+  {
+    "id": "memory-01",
+    "canonical": true,
+    "prompt": "Bootstrap 4-layer long-term repository memory (hot state, immutable principles, ADR decision log, episodic archive).",
+    "expected": "memory-kit"
+  },
+  {
+    "id": "memory-02",
+    "canonical": true,
+    "prompt": "Audit our long-term memory files for cross-session and cross-device continuity before wrapping up this milestone.",
+    "expected": "memory-kit"
+  },
+  {
+    "id": "memory-03",
+    "canonical": false,
+    "prompt": "We are resuming across fresh sessions on a long-running project — maintain the 4-layer memory kit and session handoff.",
+    "expected": "memory-kit"
+  },
+  {
+    "id": "memory-04",
+    "canonical": false,
+    "prompt": "Set up cross-device repository memory templates and check hot state line caps before switching machines.",
+    "expected": "memory-kit"
+  },
+  {
+    "id": "neg-01",
+    "canonical": true,
+    "prompt": "What is the time complexity difference between quicksort and mergesort?",
+    "expected": "none"
+  },
+  {
+    "id": "neg-02",
+    "canonical": true,
+    "prompt": "Explain how JavaScript Promises and microtasks are scheduled in V8.",
+    "expected": "none"
+  },
+  {
+    "id": "neg-03",
+    "canonical": true,
+    "prompt": "Translate the word resilience into French and Spanish.",
+    "expected": "none"
+  },
+  {
+    "id": "neg-04",
+    "canonical": true,
+    "prompt": "Fix a single trivial typo in a README comment spelling recieve as receive.",
+    "expected": "none"
+  }
+]

@@ -1,48 +1,74 @@
 ---
 name: browser-verify
 description: >-
-  Run Antigravity-native end-to-end functional, console, and visual UI acceptance using the
-  built-in browser subagent. Use after implementing or modifying any web UI, interactive page,
-  or frontend vertical slice before claiming completion. Do not substitute curl or unit tests alone.
+  Run dual-channel end-to-end functional, console, and visual UI acceptance using Antigravity's
+  built-in browser subagent with structured Chrome DevTools MCP and zero-dependency Node CDP
+  fallbacks. Use after implementing or modifying any web UI, interactive page, or responsive
+  layout before claiming completion. Do not substitute curl or unit tests alone.
 ---
 
-# Browser Verify (Antigravity-Native E2E Acceptance)
+# Browser Verify (Dual-Channel Fail-Closed E2E Acceptance)
 
-Verify that a web application actually renders, responds to real user interactions, stays free of runtime/console errors, and looks right visually using Antigravity's built-in `browser` subagent.
+Verify that a web application genuinely renders, responds to real user interactions, emits zero runtime/console/network errors, and looks right across target viewports before claiming completion.
 
 ## Prerequisites
 
-Before opening the browser:
-1. Ensure unit tests, typecheck, and build checks from `tdd-builder` are already green.
-2. Review [anti-rationalization.md](../../references/anti-rationalization.md) — unit tests and `curl` checks never replace live browser verification for UI changes.
+1. Ensure unit tests, typecheck, and production build checks from `tdd-builder` are already green.
+2. Review [anti-rationalization.md](../../references/anti-rationalization.md) — unit tests and `curl` HTML fetches never replace live browser verification.
+
+## Dual-Channel Selection Policy (Fail-Closed)
+
+Always select the highest available real-browser channel in strict priority order:
+
+| Priority | Channel | When to Use | Mandatory Evidence |
+| :--- | :--- | :--- | :--- |
+| **1 (Primary)** | **Channel A — Built-In `browser` Subagent** | Default for every UI verification in Antigravity | Host-verified `BROWSER_HOST_FACTS` origin + 0 console errors + screenshots inspected via `read_file` |
+| **2 (Fallback B1)** | **Channel B1 — Chrome DevTools MCP** | Only when Channel A hits a documented host block (`ISOLATED_WORLD_UNAVAILABLE`, `localhost` permission timeout, or missing `browser` subagent) AND Chrome DevTools MCP tools are active | `list_console_messages` (0 errors) + `take_snapshot` / interaction assertions + `take_screenshot` inspected via `read_file` |
+| **3 (Fallback B2)** | **Channel B2 — Native Node CDP (`scripts/cdp-smoke.mjs`)** | Only when Channel A is blocked AND Chrome DevTools MCP is unavailable in the active session | `BROWSER_VERIFY_EVIDENCE` JSON (`ok: true`, 0 console/page/network errors) + screenshots inspected via `read_file` |
+| **Fail-Closed** | **None Available** | All real browser channels failed or blocked | Stop and report `BLOCKED` with exact error; **never** claim UI passed from unit tests or `curl` |
 
 ## Verification Protocol
 
 ### Step 1: Launch Local Server Cleanly
-- Start the application's dev or preview server in background/daemon mode (e.g., Vite dev/preview server) using `run_command` with `IsDaemon: true`.
-- Note the exact `http://localhost:<port>` URL from the server output. Do **not** probe the app via `curl` to avoid browser verification.
+- Start the app dev or preview server in daemon mode (`run_command` with `IsDaemon: true`) and capture the exact `http://localhost:<port>` (or `http://127.0.0.1:<port>`) URL.
+- Prefer a deterministic query string or fixture mode (e.g., `?seed=42`) so layout and interactions are repeatable.
 
-### Step 2: Prepare Deterministic Target & Flow
-- Prefer a deterministic URL query or fixture mode when supported (e.g., `http://localhost:<port>/?seed=42`) so state, layout, and interactions are reproducible across runs.
-- Define a crisp acceptance script before delegating:
-  1. **Initial Render Check**: Key headings, controls, and interactive elements are visible and unclipped.
-  2. **Console & Error Check**: Zero uncaught exceptions and zero console errors on load and during interaction.
-  3. **Core User Flow**: Exact sequence of clicks, key presses, or form inputs to exercise the active slice's primary feature and at least one edge interaction.
-  4. **State Assertion**: Concrete DOM text, counters, attributes, or status changes expected after each action.
-  5. **Visual Capture**: Capture screenshots of the initial state and key post-action state(s) for inspection.
+### Step 2: Define the Acceptance Script
+Prepare concrete, binary assertions before opening the browser:
+1. **Initial Render**: Key landmarks, controls, and interactive surfaces are visible and unclipped.
+2. **Error Hygiene**: `0` console errors, `0` uncaught page exceptions, `0` failed network requests.
+3. **Core Interactive Flow**: Real pointer/click actions covering the primary feature plus at least one error/edge path.
+4. **Responsive Layout**: Verify desktop and mobile viewports (e.g., `1280x800` and `390x844`) with zero horizontal overflow (`scrollWidth <= clientWidth`).
+5. **Visual Capture**: Save PNG screenshots of initial, mid-interaction, and responsive states.
 
-### Step 3: Delegate to the Built-In `browser` Subagent
-- Invoke `invoke_subagent` with `TypeName: "browser"`, a clear task-specific `Role`, and the exact target URL + step-by-step acceptance criteria + explicit completion condition.
-- Stop calling tools and wait for the browser subagent to report back (no polling).
+### Step 3: Execute Primary or Fallback Channel
 
-### Step 4: Host-Verified Audit (Mandatory)
-When the browser subagent replies:
-1. **Verify Against `BROWSER_HOST_FACTS`**: Cross-check that the reported URL origin was actually visited and not blocked, and verify the exact screenshot path(s) listed by the host. Never treat unverified claims as fact.
-2. **Inspect Visual Evidence**: Call `read_file` on the host-verified screenshot path(s) to check layout alignment, readability, contrast, overflow, and overlapping elements.
-3. **Pass / Defect Decision**:
-   - **PASS**: All user-flow assertions passed, console errors = 0, host facts match, and inspected screenshot shows clean layout.
-   - **FAIL**: Record the exact failing step, console error, or visual defect, fix the root cause (via `tdd-builder`), and re-run `browser-verify` until green.
+#### Channel A — Built-In `browser` Subagent (Default)
+- Call `invoke_subagent` with `TypeName: "browser"`, a clear `Role`, the target URL, step-by-step assertions, and screenshot goals.
+- Wait reactively for completion (no polling), then cross-check `BROWSER_HOST_FACTS` against the target origin and screenshot paths.
+
+#### Channel B1 — Chrome DevTools MCP (Fallback)
+- Record why Channel A was blocked.
+- Use `new_page` -> `wait_for` -> `take_snapshot` -> `click`/`fill` -> `list_console_messages` -> `take_screenshot` (saving PNGs to a workspace scratch or temp folder).
+
+#### Channel B2 — Zero-Dependency Node CDP Runner (Fallback)
+- Record why Channel A (and B1 if absent) was blocked.
+- Write a JSON step file and run:
+  ```bash
+  node plugins/bluej/skills/browser-verify/scripts/cdp-smoke.mjs \
+    --url http://127.0.0.1:5173/?seed=42 \
+    --steps <steps.json> \
+    --out-dir <output-dir> \
+    --viewport 1280x800
+  ```
+- Supported step actions: `viewport`, `wait`, `click`, `assertText`, `assertAttr`, `assertNoHorizontalOverflow`, `eval`, `screenshot`.
+- Verify process exit code `0` and `ok: true` with zero `consoleErrors`, `pageErrors`, and `networkErrors`.
+
+### Step 4: Mandatory Visual Inspection (`read_file`)
+- Call `read_file` on **every** captured screenshot path regardless of channel.
+- Check alignment, contrast, typography clipping, z-index overlap, and mobile fit.
+- If any functional assertion, console check, or visual check fails: fix via `tdd-builder` and re-verify until green.
 
 ### Step 5: Clean Teardown & Summary
-- Stop the background dev server task cleanly via `manage_task` when verification is complete (unless the user explicitly asked to keep it running).
-- Report a concise verification summary: target URL, verified interaction steps, console error count, and visual check findings.
+- Stop the background dev server cleanly via `manage_task`.
+- Report: active channel used (and fallback reason if Channel B), verified URL & viewports, executed step summary, error counts (`console/page/network`), and concrete visual findings from inspected screenshots.

@@ -4,6 +4,7 @@ description: >-
   Entrypoint router for the BlueJ engineering workflow. Use when starting a new feature,
   project milestone, complex bug fix, or UI build to pick the right lifecycle phase
   (spec-forge, slice-planner, tdd-builder, or browser-verify) instead of jumping straight into code.
+  Do not use for trivial typo fixes or conceptual Q&A.
 ---
 
 # BlueJ Workflow Router

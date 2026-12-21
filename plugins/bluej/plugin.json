@@ -1,12 +1,14 @@
 {
   "name": "bluej",
   "displayName": "BlueJ Agentic Engineering Workflow",
-  "version": "0.3.0",
-  "description": "Antigravity-native agentic engineering workflow combining progressive-disclosure SDLC skills, 4-layer long-term memory kit, cross-platform deterministic hooks, least-privilege subagents, and built-in Browser acceptance.",
+  "version": "1.0.0",
+  "description": "Antigravity-native agentic engineering workflow combining progressive-disclosure SDLC skills, 4-layer long-term memory kit, cross-platform deterministic hooks, 3-tier least-privilege specialist subagents, and dual-channel fail-closed browser acceptance.",
+  "author": "bluej",
+  "homepage": "https://fuseintellect.com/",
   "repository": "https://github.com/bluej-agents/bluej-harness",
   "suggestedPrompts": [
     "Clarify requirements and draft a lean vertical-slice spec for this feature",
     "Implement the next vertical slice using strict TDD and verify every edge case",
-    "Run end-to-end Browser visual and functional acceptance on the running app"
+    "Run dual-channel Browser visual and functional acceptance on the running app"
   ]
 }

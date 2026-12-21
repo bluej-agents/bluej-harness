@@ -17,7 +17,7 @@ const CODE_FILE_EXTS = new Set([
 ]);
 
 const VERIFY_COMMAND_RE =
-  /\b(?:vitest|jest|pytest|mocha|ava|playwright|cypress|tsc|eslint|biome|ruff|mypy|flake8|phpunit|rspec)\b|\b(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:test|typecheck|lint|build|check|verify)\b|\bnode\s+--test\b|\b(?:cargo|go)\s+(?:test|build|vet|check)\b|\bevals\/structural\/run\.mjs\b|\bhandoff-check\.mjs\b|\bcheck-memory\.mjs\b/i;
+  /\b(?:vitest|jest|pytest|mocha|ava|playwright|cypress|tsc|eslint|biome|ruff|mypy|flake8|phpunit|rspec)\b|\b(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:test|typecheck|lint|build|check|verify)\b|\bnode\s+--test\b|\b(?:cargo|go)\s+(?:test|build|vet|check)\b|\bevals\/(?:structural|routing|behavioral)\/run\.mjs\b|\bevals\/run-all\.mjs\b|\bhandoff-check\.mjs\b|\bcheck-memory\.mjs\b/i;
 
 function isCodeFilePath(filePath) {
   if (typeof filePath !== 'string' || !filePath.trim()) return false;

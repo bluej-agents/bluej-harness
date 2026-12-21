@@ -1,4 +1,6 @@
-export type EntityVisualVariant = 'player' | 'enemy' | 'core';
+import type { EnemyKind } from '../engine/index.ts';
+
+export type EntityVisualVariant = 'player' | 'enemy' | 'core' | 'boss';
 
 export function mechIcon(): string {
   return `<svg class="entity-svg entity-svg-player" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -22,6 +24,47 @@ export function droneIcon(): string {
     <path d="M32 28L39 37L31 35" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
     <line x1="24" y1="35" x2="24" y2="42" stroke="#fb7185" stroke-width="2" stroke-linecap="round"/>
   </svg>`;
+}
+
+export function sniperIcon(): string {
+  return `<svg class="entity-svg entity-svg-sniper" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <circle cx="24" cy="24" r="14" stroke="currentColor" stroke-width="2" stroke-dasharray="6 3" fill="rgba(249,115,22,0.14)"/>
+    <polygon points="24,6 31,24 24,42 17,24" stroke="currentColor" stroke-width="2" fill="rgba(249,115,22,0.24)"/>
+    <circle cx="24" cy="24" r="4.5" fill="#fdba74" stroke="#fff7ed" stroke-width="1.4"/>
+    <line x1="6" y1="24" x2="15" y2="24" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    <line x1="33" y1="24" x2="42" y2="24" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+  </svg>`;
+}
+
+export function bruteIcon(): string {
+  return `<svg class="entity-svg entity-svg-brute" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <polygon points="14,7 34,7 42,16 42,32 34,41 14,41 6,32 6,16" stroke="currentColor" stroke-width="2.5" fill="rgba(225,29,72,0.22)"/>
+    <rect x="14" y="15" width="20" height="18" rx="3" stroke="#fda4af" stroke-width="2" fill="rgba(159,18,57,0.4)"/>
+    <line x1="17" y1="22" x2="31" y2="22" stroke="#ffe4e6" stroke-width="2.6" stroke-linecap="round"/>
+    <line x1="19" y1="28" x2="29" y2="28" stroke="#fda4af" stroke-width="2" stroke-linecap="round"/>
+  </svg>`;
+}
+
+export function bossIcon(): string {
+  return `<svg class="entity-svg entity-svg-boss" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <polygon points="24,4 38,11 43,25 36,41 12,41 5,25 10,11" stroke="currentColor" stroke-width="2.4" fill="rgba(251,191,36,0.18)"/>
+    <polygon points="24,10 34,20 24,35 14,20" stroke="#fbbf24" stroke-width="2.2" fill="rgba(244,63,94,0.38)"/>
+    <circle cx="24" cy="21" r="4.5" fill="#fef08a" stroke="#fffbeb" stroke-width="1.4"/>
+    <path d="M13 11L18 16M35 11L30 16M15 37L24 32L33 37" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+  </svg>`;
+}
+
+export function enemyIconForKind(kind: EnemyKind): string {
+  switch (kind) {
+    case 'sniper':
+      return sniperIcon();
+    case 'brute':
+      return bruteIcon();
+    case 'boss':
+      return bossIcon();
+    default:
+      return droneIcon();
+  }
 }
 
 export function coreIcon(): string {
@@ -59,10 +102,12 @@ export function pitIcon(): string {
 export function renderHpBar(
   hp: number,
   maxHp: number,
-  variant: EntityVisualVariant
+  variant: EntityVisualVariant,
+  shield: number = 0
 ): string {
   const safeMax = Math.max(1, Math.trunc(maxHp));
   const safeHp = Math.min(safeMax, Math.max(0, Math.trunc(hp)));
+  const safeShield = Math.max(0, Math.trunc(shield));
 
   const segments: string[] = [];
   for (let i = 0; i < safeMax; i += 1) {
@@ -71,6 +116,9 @@ export function renderHpBar(
       `<span class="hp-seg ${filled ? 'hp-seg-filled' : 'hp-seg-empty'} hp-seg-${variant}"></span>`
     );
   }
+  for (let s = 0; s < safeShield; s += 1) {
+    segments.push('<span class="hp-seg hp-seg-filled hp-seg-shield"></span>');
+  }
 
-  return `<div class="hp-bar" aria-label="HP ${safeHp}/${safeMax}">${segments.join('')}</div>`;
+  return `<div class="hp-bar" aria-hidden="true">${segments.join('')}</div>`;
 }

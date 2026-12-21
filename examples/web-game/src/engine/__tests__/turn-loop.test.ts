@@ -241,8 +241,8 @@ describe('Slice 1.3 — Enemy Turn Resolution, Win/Loss & Restart', () => {
     expect(restarted).toEqual(initial);
   });
 
-  it('allows a player to win a full deterministic match on seed=42', () => {
-    let state = createGame(42);
+  it('allows a player to win a full deterministic single-wave match on seed=42', () => {
+    let state = createGame(42, { maxWaves: 1 });
 
     // Move toward drone-1 at (0,1), engage and eliminate both drones deterministically
     for (let step = 0; step < 15 && state.phase === 'player_turn'; step += 1) {

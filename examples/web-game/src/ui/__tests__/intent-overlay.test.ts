@@ -172,4 +172,101 @@ describe('Slice 2-B.3 — SVG Intent Overlay & Friendly-Fire Telegraphing', () =
     const victorySvg = renderIntentOverlay({ ...state, phase: 'victory' }, 'en');
     expect(victorySvg).not.toContain('data-intent-enemy=');
   });
+
+  it('truncates multi-tile Sniper rayPath at mid-ray friendly-fire interceptor and marks BAIT reticle there', () => {
+    const state = makeOverlayState({
+      enemies: [
+        {
+          id: 'w2-sniper-1',
+          kind: 'sniper',
+          name: 'Sniper #1',
+          pos: { x: 1, y: 1 },
+          hp: 2,
+          maxHp: 2,
+          moveRange: 1,
+          attackDamage: 1,
+          attackRange: 3
+        },
+        {
+          id: 'w2-drone-1',
+          kind: 'drone',
+          name: 'Drone #1',
+          pos: { x: 1, y: 2 }, // intercepts Sniper ray before core-1 at (1,4)!
+          hp: 1,
+          maxHp: 2,
+          moveRange: 1,
+          attackDamage: 1
+        }
+      ],
+      intents: [
+        {
+          enemyId: 'w2-sniper-1',
+          kind: 'attack',
+          targetType: 'core',
+          targetId: 'core-1',
+          targetPos: { x: 1, y: 4 },
+          damage: 1,
+          rayPath: [
+            { x: 1, y: 2 },
+            { x: 1, y: 3 },
+            { x: 1, y: 4 }
+          ]
+        }
+      ]
+    });
+
+    const targets = getLockedStrikeTargets(state);
+    expect(targets.get('1,2')).toEqual({ friendlyFire: true, enemyIds: ['w2-sniper-1'] });
+    expect(targets.has('1,4')).toBe(false);
+
+    const svg = renderIntentOverlay(state, 'en');
+    expect(svg).toContain('data-target="1-2"');
+    expect(svg).toContain('data-friendly-fire="true"');
+    expect(svg).toContain('BAIT');
+  });
+
+  it('suppresses phantom strike lasers when move_attack moveTo is blocked by a wall or out of bounds', () => {
+    const blockedTiles: TileType[][] = [
+      ['floor', 'floor', 'floor', 'floor', 'floor'],
+      ['floor', 'floor', 'wall', 'floor', 'floor'],
+      ['floor', 'floor', 'floor', 'floor', 'floor'],
+      ['floor', 'floor', 'floor', 'floor', 'floor'],
+      ['floor', 'floor', 'floor', 'floor', 'floor']
+    ];
+    const state = makeOverlayState({
+      tiles: blockedTiles,
+      enemies: [
+        {
+          id: 'w2-sniper-1',
+          kind: 'sniper',
+          name: 'Sniper #1',
+          pos: { x: 1, y: 1 },
+          hp: 2,
+          maxHp: 2,
+          moveRange: 1,
+          attackDamage: 1,
+          attackRange: 3
+        }
+      ],
+      intents: [
+        {
+          enemyId: 'w2-sniper-1',
+          kind: 'move_attack',
+          moveTo: { x: 2, y: 1 }, // blocked by wall!
+          targetType: 'player',
+          targetId: 'vanguard',
+          targetPos: { x: 2, y: 3 },
+          damage: 1,
+          rayPath: [
+            { x: 2, y: 2 },
+            { x: 2, y: 3 }
+          ]
+        }
+      ]
+    });
+
+    expect(getLockedStrikeTargets(state).size).toBe(0);
+    const svg = renderIntentOverlay(state, 'en');
+    expect(svg).not.toContain('data-intent-enemy="w2-sniper-1"');
+  });
 });

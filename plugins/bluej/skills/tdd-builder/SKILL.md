@@ -3,7 +3,8 @@ name: tdd-builder
 description: >-
   Implement a defined vertical slice or bug fix using strict Red-Green-Refactor TDD, boundary
   hardening, and real command verification. Use when writing or modifying application code,
-  pure logic engines, scripts, or bug fixes. Do not skip tests or claim completion without fresh output.
+  pure logic engines, scripts, or bug fixes. Do not use for trivial typo fixes in comments or docs,
+  and never skip tests or claim completion without fresh output.
 ---
 
 # TDD Builder

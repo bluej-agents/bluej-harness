@@ -1,14 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { coreIcon, droneIcon, mechIcon, pitIcon, renderHpBar, wallIcon } from '../icons.ts';
+import {
+  bossIcon,
+  bruteIcon,
+  coreIcon,
+  droneIcon,
+  enemyIconForKind,
+  mechIcon,
+  pitIcon,
+  renderHpBar,
+  sniperIcon,
+  wallIcon
+} from '../icons.ts';
 
 describe('UI Icons & Segmented HP Bars', () => {
-  it('renders valid inline SVG icons for all five entity/tile types', () => {
-    for (const svg of [mechIcon(), droneIcon(), coreIcon(), wallIcon(), pitIcon()]) {
+  it('renders valid inline SVG icons for all entity/tile types including Sniper, Brute, and Boss', () => {
+    for (const svg of [
+      mechIcon(),
+      droneIcon(),
+      sniperIcon(),
+      bruteIcon(),
+      bossIcon(),
+      coreIcon(),
+      wallIcon(),
+      pitIcon()
+    ]) {
       expect(svg.trim().startsWith('<svg')).toBe(true);
       expect(svg).toContain('viewBox="0 0 48 48"');
       expect(svg).toContain('aria-hidden="true"');
       expect(svg.trim().endsWith('</svg>')).toBe(true);
     }
+
+    expect(enemyIconForKind('sniper')).toBe(sniperIcon());
+    expect(enemyIconForKind('brute')).toBe(bruteIcon());
+    expect(enemyIconForKind('boss')).toBe(bossIcon());
   });
 
   it('renders accurate filled and empty HP bar segments including boundary clamping', () => {
