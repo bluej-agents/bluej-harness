@@ -19,7 +19,7 @@ import {
 } from './engine/index.ts';
 import { createAudioSynth } from './ui/audio.ts';
 import { extractEventPopups, shouldShakeBoard, type CombatPopup } from './ui/fx.ts';
-import { getMessages, parseLocale, type Locale } from './ui/i18n.ts';
+import { getMessages, parseLocale, PUBLIC_REPO_CLONE_CMD, type Locale } from './ui/i18n.ts';
 import { renderGame } from './ui/render.ts';
 
 const LANG_STORAGE_KEY = 'neon-protocol-lang';
@@ -61,6 +61,8 @@ if (app) {
   let fxPopups: CombatPopup[] = [];
   let shakeBoard = false;
   let fxTimer: number | undefined;
+  let cloneCopied = false;
+  let copyTimer: number | undefined;
 
   const syncDocumentMeta = () => {
     const messages = getMessages(locale);
@@ -90,6 +92,7 @@ if (app) {
     renderGame(app, state, {
       locale,
       muted: audio.isMuted(),
+      cloneCopied,
       feedbackError,
       fxPopups,
       shakeBoard,
@@ -99,6 +102,7 @@ if (app) {
       onSelectUpgrade: handleSelectUpgrade,
       onSelectSkill: handleSelectSkill,
       onToggleAudio: handleToggleAudio,
+      onCopyClone: handleCopyClone,
       onRestart: handleRestart,
       onToggleLocale: handleToggleLocale
     });
@@ -207,6 +211,44 @@ if (app) {
     }
     audio.playClick();
     rerender();
+  };
+
+  const handleCopyClone = () => {
+    const markCopied = () => {
+      cloneCopied = true;
+      if (copyTimer !== undefined) {
+        window.clearTimeout(copyTimer);
+      }
+      copyTimer = window.setTimeout(() => {
+        cloneCopied = false;
+        copyTimer = undefined;
+        rerender();
+      }, 1800);
+      audio.playClick();
+      rerender();
+    };
+
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(PUBLIC_REPO_CLONE_CMD).then(markCopied).catch(() => {
+        markCopied();
+      });
+      return;
+    }
+
+    try {
+      const helper = document.createElement('textarea');
+      helper.value = PUBLIC_REPO_CLONE_CMD;
+      helper.setAttribute('readonly', '');
+      helper.style.position = 'fixed';
+      helper.style.opacity = '0';
+      document.body.appendChild(helper);
+      helper.select();
+      document.execCommand('copy');
+      document.body.removeChild(helper);
+    } catch {
+      // Ignore clipboard fallback failures in restricted contexts.
+    }
+    markCopied();
   };
 
   rerender();

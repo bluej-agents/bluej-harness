@@ -6,6 +6,8 @@ import {
 } from '../../engine/index.ts';
 import {
   DEFAULT_LOCALE,
+  PUBLIC_REPO_CLONE_CMD,
+  PUBLIC_REPO_URL,
   formatActionError,
   formatEnemyBadge,
   formatTurnEvent,
@@ -153,6 +155,16 @@ describe('UI i18n — Bilingual zh/en Support', () => {
 
     expect(formatEnemyBadge('w5-boss-1', 'zh', 'boss')).toContain('主脑');
     expect(formatEnemyBadge('w2-sniper-1', 'en', 'sniper')).toContain('SNIP');
+
+    expect(PUBLIC_REPO_URL).toBe('https://github.com/bluej-agents/bluej-harness');
+    expect(PUBLIC_REPO_CLONE_CMD).toBe('git clone https://github.com/bluej-agents/bluej-harness.git');
+    expect(zh.repoFooter.label.length).toBeGreaterThan(0);
+    expect(en.repoFooter.label.length).toBeGreaterThan(0);
+    expect(zh.repoFooter.label).not.toBe(en.repoFooter.label);
+    expect(zh.repoFooter.copyBtn).not.toBe(en.repoFooter.copyBtn);
+    expect(zh.repoFooter.copiedBtn).not.toBe(en.repoFooter.copiedBtn);
+    expect(zh.repoFooter.copyAria.length).toBeGreaterThan(0);
+    expect(en.repoFooter.copyAria.length).toBeGreaterThan(0);
   });
 
   it('formats every ActionErrorCode cleanly in both zh and en', () => {

@@ -9,6 +9,8 @@ import type {
 export type Locale = 'zh' | 'en';
 
 export const DEFAULT_LOCALE: Locale = 'zh';
+export const PUBLIC_REPO_URL = 'https://github.com/bluej-agents/bluej-harness';
+export const PUBLIC_REPO_CLONE_CMD = 'git clone https://github.com/bluej-agents/bluej-harness.git';
 
 export interface UpgradeCopy {
   readonly title: string;
@@ -86,6 +88,12 @@ export interface UiMessages {
     readonly victory: string;
     readonly defeat: string;
     readonly blockedPrefix: string;
+  };
+  readonly repoFooter: {
+    readonly label: string;
+    readonly copyBtn: string;
+    readonly copiedBtn: string;
+    readonly copyAria: string;
   };
   readonly langToggleLabel: string;
   readonly cellAria: (x: number, y: number) => string;
@@ -169,6 +177,12 @@ const MESSAGES: Record<Locale, UiMessages> = {
       defeat: '败北 — 防御协议已被击穿。',
       blockedPrefix: '操作受阻：'
     },
+    repoFooter: {
+      label: '开源工作流 · BlueJ Harness',
+      copyBtn: '复制',
+      copiedBtn: '已复制',
+      copyAria: '复制 BlueJ Harness git clone 命令'
+    },
     langToggleLabel: 'EN',
     cellAria: (x, y) => `网格 ${x},${y}`
   },
@@ -248,6 +262,12 @@ const MESSAGES: Record<Locale, UiMessages> = {
       victory: 'VICTORY — All 5 invading waves neutralized.',
       defeat: 'DEFEAT — Defense protocol breached.',
       blockedPrefix: 'Action blocked: '
+    },
+    repoFooter: {
+      label: 'Open Source · BlueJ Harness',
+      copyBtn: 'Copy',
+      copiedBtn: 'Copied',
+      copyAria: 'Copy BlueJ Harness git clone command'
     },
     langToggleLabel: '中文',
     cellAria: (x, y) => `Cell ${x},${y}`

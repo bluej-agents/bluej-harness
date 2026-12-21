@@ -14,6 +14,8 @@ import {
 } from '../engine/index.ts';
 import { renderFxOverlay, type CombatPopup } from './fx.ts';
 import {
+  PUBLIC_REPO_CLONE_CMD,
+  PUBLIC_REPO_URL,
   formatActionError,
   formatEnemyBadge,
   formatTurnEvent,
@@ -34,6 +36,7 @@ import { getLockedStrikeTargets, renderIntentOverlay } from './intent-overlay.ts
 export interface UiRenderOptions {
   readonly locale: Locale;
   readonly muted?: boolean;
+  readonly cloneCopied?: boolean;
   readonly feedbackError?: ActionErrorCode;
   readonly fxPopups?: readonly CombatPopup[];
   readonly shakeBoard?: boolean;
@@ -43,6 +46,7 @@ export interface UiRenderOptions {
   readonly onSelectUpgrade?: (id: UpgradeId) => void;
   readonly onSelectSkill?: (skill: PlayerSkill) => void;
   readonly onToggleAudio?: () => void;
+  readonly onCopyClone?: () => void;
   readonly onRestart: () => void;
   readonly onToggleLocale: () => void;
 }
@@ -443,6 +447,30 @@ export function renderGame(
           </ul>
         </div>
       </aside>
+
+      <footer class="repo-footer" data-testid="repo-footer">
+        <div class="repo-meta">
+          <span class="repo-label">${t.repoFooter.label}</span>
+          <a
+            class="repo-link"
+            href="${PUBLIC_REPO_URL}"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="repo-link"
+          >bluej-agents/bluej-harness ↗</a>
+        </div>
+        <div class="repo-clone-box">
+          <code class="repo-clone-cmd" data-testid="repo-clone-cmd">${PUBLIC_REPO_CLONE_CMD}</code>
+          <button
+            type="button"
+            class="btn-copy-clone ${options.cloneCopied ? 'btn-copy-copied' : ''}"
+            data-testid="btn-copy-clone"
+            aria-label="${t.repoFooter.copyAria}"
+          >
+            ${options.cloneCopied ? t.repoFooter.copiedBtn : t.repoFooter.copyBtn}
+          </button>
+        </div>
+      </footer>
     </div>
     ${isUpgradeModalOpen ? modalHtml : ''}
   `;
@@ -501,6 +529,11 @@ export function renderGame(
   const langBtn = container.querySelector<HTMLButtonElement>('[data-testid="btn-lang-toggle"]');
   if (langBtn) {
     langBtn.addEventListener('click', options.onToggleLocale);
+  }
+
+  const copyCloneBtn = container.querySelector<HTMLButtonElement>('[data-testid="btn-copy-clone"]');
+  if (copyCloneBtn && options.onCopyClone) {
+    copyCloneBtn.addEventListener('click', options.onCopyClone);
   }
 
   // Move keyboard focus into the modal dialog and trap Tab cycling while open
