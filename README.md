@@ -35,11 +35,18 @@ BlueJ `v1.0.0` turns principles from leading AI engineering research into **zero
 
 ---
 
-## 60-Second Quick Start: Install BlueJ `v1.0.0` in Your Repo
+## 60-Second Quick Start: Clone & Install BlueJ `v1.0.0`
 
-Drop `plugins/bluej/` into **any** existing repository on macOS or Windows with zero third-party runtime dependencies (Node.js v20+ LTS only):
+Zero third-party runtime dependencies (Node.js v20+ LTS only), cross-platform across macOS and Windows:
 
-### 1. Copy the standalone plugin into your repo
+### 1. Clone this repository
+```bash
+git clone https://github.com/bluej-agents/bluej-harness.git
+cd bluej-harness
+```
+*(Want to test everything immediately before copying? This repo already dogfoods `plugins/bluej/` out of the box — run `node evals/run-all.mjs` right now!)*
+
+### 2. Copy the standalone plugin into your own repo
 ```text
 your-project/
 ├── .agents/            # hidden dot-folder (press Cmd+Shift+. in macOS Finder)
@@ -48,7 +55,7 @@ your-project/
     └── bluej/          # copy directly from this repo's plugins/bluej/
 ```
 
-### 2. Register it with a workspace-relative path (`.agents/plugins.json`)
+### 3. Register it with a workspace-relative path (`.agents/plugins.json`)
 ```json
 {
   "entries": [
@@ -57,7 +64,7 @@ your-project/
 }
 ```
 
-### 3. Open your project in Antigravity and start a fresh session
+### 4. Open your project in Antigravity and start a fresh session
 Antigravity automatically discovers `plugins/bluej/`, activates the cross-platform `SessionStart` / `PreToolUse` / `Stop` hooks, loads the **1.3 KB** charter, mounts all **4 least-privilege specialist subagents**, and registers all **6 progressive skills**:
 
 ```text
@@ -111,7 +118,7 @@ cd examples/web-game
 npm install
 npm test          # 67/67 Vitest tests (12 suites: pure engine + UI/i18n/SVG/Audio)
 npm run typecheck # tsc --noEmit (0 errors)
-npm run build     # Pure static bundle in dist/ (~26 KB gzipped)
+npm run build     # Pure static bundle in dist/ (~27 KB gzipped)
 npm run dev       # Open http://localhost:5173/?seed=42
 ```
 

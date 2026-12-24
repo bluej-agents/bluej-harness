@@ -33,11 +33,18 @@ BlueJ `v1.0.0` 把前沿 AI 工程团队的核心原则转化为**零第三方�
 
 ---
 
-## 60 秒快速上手：把 BlueJ `v1.0.0` 装进你自己的项目
+## 60 秒快速上手：克隆体验并把 BlueJ `v1.0.0` 装进你的项目
 
-零外部运行依赖（仅需 Node.js v20+ LTS），支持 macOS 与 Windows，直接把 `plugins/bluej/` 复制到任意现有仓库即可生效：
+零外部运行依赖（仅需 Node.js v20+ LTS），支持 macOS 与 Windows：
 
-### 1. 复制独立插件目录到你的仓库
+### 1. 克隆本仓库
+```bash
+git clone https://github.com/bluej-agents/bluej-harness.git
+cd bluej-harness
+```
+*（想先一键验货再复制？本仓库已默认注册 `plugins/bluej/`，克隆后直接跑 `node evals/run-all.mjs` 即可！）*
+
+### 2. 复制独立插件目录到你自己的仓库
 ```text
 your-project/
 ├── .agents/            # 隐藏点文件夹（macOS 访达可按 Cmd+Shift+. 显示）
@@ -46,7 +53,7 @@ your-project/
     └── bluej/          # 直接复制本仓库的 plugins/bluej/
 ```
 
-### 2. 用工作区相对路径注册插件（`.agents/plugins.json`）
+### 3. 用工作区相对路径注册插件（`.agents/plugins.json`）
 ```json
 {
   "entries": [
@@ -55,7 +62,7 @@ your-project/
 }
 ```
 
-### 3. 在 Antigravity 中打开项目并开启全新会话
+### 4. 在 Antigravity 中打开项目并开启全新会话
 Antigravity 会自动发现 `plugins/bluej/`，激活跨平台 `SessionStart` / `PreToolUse` / `Stop` 硬拦截 Hooks，加载 **1.3 KB** 精简工程宪章，原生挂载全部 **4 个最小权限专家 Subagent**，并按需注册 **6 个渐进式技能**：
 
 ```text
@@ -109,7 +116,7 @@ cd examples/web-game
 npm install
 npm test          # 67/67 Vitest 全绿（12 个测试套件：纯引擎 + UI/双语/SVG/音效）
 npm run typecheck # tsc --noEmit（0 报错）
-npm run build     # 纯静态生产打包至 dist/（gzip 约 26 KB）
+npm run build     # 纯静态生产打包至 dist/（gzip 约 27 KB）
 npm run dev       # 打开 http://localhost:5173/?seed=42
 ```
 
